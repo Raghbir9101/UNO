@@ -34,12 +34,12 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;600;700&display=swap"
       rel="stylesheet" />
   </noscript>
-  <link rel="stylesheet" href="style.css?v=51" />
+  <link rel="stylesheet" href="style.css?v=52" />
 
-  <!-- Google AdSense: ownership-verification meta tag + loader (Auto ads + the manual units below serve through it). -->
+  <!-- Ownership meta only. The AdSense script is not loaded on this page:
+       Google treats ads on the game UI as ads on screens without publisher
+       content. Reviewable rules/controls copy lives in #play-about below. -->
   <meta name="google-adsense-account" content="ca-pub-5274802993197394">
-  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5274802993197394"
-     crossorigin="anonymous"></script>
 
   <!--
     Game scripts: moved to <head> with `defer` instead of the old runtime loader
@@ -65,7 +65,7 @@
   <script defer src="voice.js?v=2"></script>
   <script defer src="renderer.js?v=46"></script>
   <script defer src="game.js?v=41"></script>
-  <script defer src="main.js?v=55"></script>
+  <script defer src="main.js?v=56"></script>
 
   <style>
     /* Visually hides labels for sighted users while keeping them for screen readers */
@@ -211,19 +211,35 @@
           </button>
         </div>
         <a href="/leaderboard" class="leaderboard-link">🏆 View Leaderboard</a>
-
-        <!-- AdSense: Lobby ad (non-intrusive, below main actions).
-             Replace data-ad-slot with your real Lobby ad-unit slot ID. -->
-        <div class="lobby-ad-container">
-          <ins class="adsbygoogle"
-               style="display:block"
-               data-ad-client="ca-pub-5274802993197394"
-               data-ad-slot="9876543210"
-               data-ad-format="auto"
-               data-full-width-responsive="true"></ins>
-        </div>
       </div>
     </div>
+
+    <section class="play-about" id="play-about">
+      <h1>Play UNO Free in Your Browser</h1>
+      <p>This is the live game — not a download, not an app store listing. Pick a nickname above, create a room or join one, and cards are dealt in your browser. Up to 20 people can sit at one table. Accounts are optional. The game is free.</p>
+
+      <h2>How a game starts</h2>
+      <ol>
+        <li><strong>Enter a nickname.</strong> Sixteen characters or fewer. Nobody needs an email to play.</li>
+        <li><strong>Create a room, join a code, or tap Play Now.</strong> Private rooms stay off the public list. Public rooms show up under Browse Rooms. Play Now drops you into an open table if one exists.</li>
+        <li><strong>Share the invite link.</strong> Friends land in the same lobby from a phone, laptop, tablet, or Chromebook.</li>
+        <li><strong>Pick a mode, then start.</strong> Classic follows the official rules. No Mercy adds stacking, Wild +8s, and elimination at 25 cards. Custom lets the host toggle each house rule.</li>
+      </ol>
+
+      <h2>Controls</h2>
+      <ul>
+        <li><strong>Play a card:</strong> tap or click a highlighted card that matches color, number, or symbol.</li>
+        <li><strong>Draw:</strong> tap the draw pile when you have nothing legal. If the drawn card matches, you may play it immediately.</li>
+        <li><strong>Call UNO:</strong> press the UNO button when you drop to one card. Get caught and you draw two.</li>
+        <li><strong>Wild color:</strong> after a Wild or Wild Draw Four, choose the color for the next player.</li>
+        <li><strong>Pass:</strong> after drawing a card you cannot (or choose not to) play, tap Pass.</li>
+      </ul>
+      <p>A turn timer keeps the table moving. If someone goes idle, auto-play makes a legal move so one disconnected phone does not freeze everyone else. Drop off Wi-Fi and your hand is still waiting when you reopen the tab.</p>
+
+      <h2>What this game is</h2>
+      <p>Play UNO Free is an independent, fan-made browser game. It is not affiliated with Mattel. UNO® is a registered trademark of Mattel, Inc. We built it so a group chat can become a real table in under a minute — private rooms, public pickup games, bots for practice, and optional voice chat for seated players.</p>
+      <p>Full write-ups live on the site, not only inside the canvas: <a href="/how-to-play">how to play</a>, <a href="/rules">official-style rules</a>, <a href="/game-modes">game modes</a>, <a href="/house-rules">house rules</a>, and a <a href="/blog">strategy blog</a> we keep updating. Found a bug? <a href="/contact">Tell us</a>.</p>
+    </section>
   </div>
 
   <!-- ── Browse Rooms Screen ── -->
@@ -759,17 +775,6 @@
       </div>
       <div id="postgame-rewards"></div>
       <div id="postgame-achievements"></div>
-
-      <!-- AdSense: Post-game ad (shown after a match ends).
-           Replace data-ad-slot with your real Post-game ad-unit slot ID. -->
-      <div class="postgame-ad-container">
-        <ins class="adsbygoogle"
-             style="display:block"
-             data-ad-client="ca-pub-5274802993197394"
-             data-ad-slot="1234567890"
-             data-ad-format="auto"
-             data-full-width-responsive="true"></ins>
-      </div>
 
       <div class="postgame-table-wrap">
         <table id="postgame-table">

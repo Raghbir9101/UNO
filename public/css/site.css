@@ -688,6 +688,14 @@ a:hover { color: #fff; }
 .footer-brand .footer-logo .logo-n { color: var(--uno-yellow); }
 .footer-brand .footer-logo .logo-o { color: var(--uno-green); }
 .footer-tagline { color: var(--text-muted); font-size: 0.9rem; line-height: 1.6; max-width: 280px; }
+.footer-social { display: flex; gap: 10px; margin-top: 16px; }
+.footer-social-link {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 38px; height: 38px; border-radius: 10px;
+  color: var(--steel-300); border: 1px solid var(--glass-border);
+  transition: color 0.2s, border-color 0.2s, transform 0.2s;
+}
+.footer-social-link:hover { color: #fff; border-color: rgba(255,255,255,0.35); transform: translateY(-2px); }
 .footer-heading {
   font-size: 0.75rem; font-weight: 700; text-transform: uppercase;
   letter-spacing: 0.12em; color: var(--text-muted); margin-bottom: 16px;

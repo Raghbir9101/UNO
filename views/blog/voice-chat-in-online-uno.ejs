@@ -1,0 +1,33 @@
+<%- include('../partials/article-top') %>
+
+<p>Online UNO is quieter than the real thing. Nobody slaps a +2 on the table. Nobody groans in the same room. We added optional voice chat so a private table can sound like a table again — without turning the public pickup scene into a shoutbox, and without putting a live mic in the ear of someone who only wanted to watch.</p>
+
+<h2>It is a room channel, not a site-wide voice lobby</h2>
+<p>Each game room gets its own voice channel. You hear the people at that table, not strangers from other rooms, and not the whole site. Audio never rides on the same socket messages as the cards; it goes browser to a WebRTC server and out to everyone else in that channel. If voice is not configured on the server, the game still plays. The headset button simply does not connect.</p>
+
+<h2>Who can join</h2>
+<ul>
+  <li><strong>Seated players,</strong> including bots? No — bots have no mic. Humans in a seat can.</li>
+  <li><strong>Eliminated players</strong> who still hold a seat stay in voice. Being out of cards is not the same as leaving the room.</li>
+  <li><strong>God Mode spectators</strong> can hear and talk. They have a reason to be in the channel (they are running the table).</li>
+  <li><strong>Plain spectators cannot.</strong> Watching a game should not announce itself with a voice. If you want to talk, take a seat next round.</li>
+</ul>
+
+<h2>Mute on join, on purpose</h2>
+<p>The first tap on the headset button asks for microphone permission and joins you <em>muted</em>. That is deliberate. Auto-publishing live audio the moment you sit down is how you broadcast someone's kitchen. Unmute is a second tap. If you deny the permission, you can still listen.</p>
+<p>While you are in voice, a short tap on the same button toggles mute. <strong>Hold it for about 600ms to leave voice</strong> without leaving the game. The next click after a hold is ignored so you do not unmute by accident on the way out.</p>
+
+<h2>What other people see</h2>
+<p>There is no separate "voice roster" floating over the board. Mic state sits next to the player's name: nothing if they never joined, a slashed mic if they are muted, a live mic if they are in the channel, and a brighter pip while they are actually speaking. A table that never turns voice on looks exactly like it did before the feature existed. That was the design constraint — optional means invisible until used.</p>
+<p>A God Mode spectator has no seat, so other players will not see a pip for them. That is also on purpose. Revealing an unseen voice would give away that the room is being spectated.</p>
+
+<h2>When a mic helps, and when it does not</h2>
+<p>Voice is at its best in a private room of people who already talk: a family spread across cities, a Discord server that wants the cards in the browser instead of a bot, a party where half the people are in the same apartment and the rest are on a phone. It is a poor fit for a public pickup game with random nicknames, and a worse fit for a classroom. School devices plus open mics is how you get feedback squeal and a conversation you cannot moderate. Leave it off; the filtered text chat and emoji reactions are enough there.</p>
+<p>If the table is competitive, mute-by-default still matters. Calling UNO with your voice does not count as the in-game UNO button. The rules still need the button. Voice is social, not a substitute for the call.</p>
+
+<h2>What we will not add</h2>
+<p>There is no recording, no push-to-talk keybind yet, and no host switch that disables voice for a room beyond "don't press the button." Plain spectators stay out. If you need a silent table, nobody has to join the channel; the default is still a quiet card game.</p>
+
+<p>The rest of the product — reconnect, auto-play, 20-player layout — is documented in <a href="/blog/why-online-uno-games-stall">why online UNO games stall</a> and the <a href="/whats-new">changelog</a>. Voice is one more optional layer on top of a game that already works without it.</p>
+
+<%- include('../partials/article-bottom') %>

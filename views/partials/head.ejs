@@ -49,7 +49,9 @@
        ads serve alongside the articles and guides, not only on the game SPA.
        Units are placed by AdSense Auto ads / <ins> blocks. -->
   <meta name="google-adsense-account" content="ca-pub-5274802993197394">
+  <% if (typeof noAds === 'undefined' || !noAds) { %>
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5274802993197394" crossorigin="anonymous"></script>
+  <% } %>
 
   <% if (typeof extraHead !== 'undefined') { %><%- extraHead %><% } %>
 

@@ -471,3 +471,97 @@ CACHE VERSIONS
 
 FILES TOUCHED
 - public/renderer.js, public/index.html, public/sw.js, WORKLOG.txt
+
+
+2026-09-28 — AdSense "Low-value content" rejection: ad placement cleanup
+------------------------------------------------------------------------
+
+PROBLEM
+AdSense rejected playunofree.com again for "Low-value content". Content volume
+was not the main gap (12 blog posts plus guides, mostly 500-1,200 words each).
+The audit found ad-code problems that count against the site during review:
+- /play (the game SPA) loaded the AdSense script and two manual ad units on the
+  lobby and post-game screens. Those screens have no publisher content, which
+  AdSense treats as ads on screens without content.
+- Both manual units used placeholder slot IDs (9876543210, 1234567890) that
+  were never real ad units.
+- /leaderboard (nicknames and win counts only) was indexable and loaded ads.
+- The 404, password-reset and admin pages also loaded the ad script.
+- The 404 canonical fell back to https://yourdomain.com.
+
+FIXES
+- Removed the AdSense loader, both placeholder <ins> units, and the lobby and
+  post-game ad init code from /play. The ownership meta tag stays.
+- head.ejs now skips the loader when a page passes noAds: true. Set it on
+  /leaderboard, /forgot-password, /reset-password, /admin/analytics and 404.
+- /leaderboard is now noindex,follow.
+- The 404 canonical fallback now uses playunofree.com.
+- Rewrote ADSENSE_SETUP.md to describe the real setup and a pre-review checklist.
+
+CACHE VERSIONS
+- main.js 55 -> 56, sw.js CACHE_VERSION uno-v58 -> uno-v59.
+
+VERIFICATION
+- node --check passes on main.js, sw.js and server/index.js.
+- Ran the server locally and fetched each page type: the loader is present on
+  /, a blog post, /faq and /uno-score-calculator; absent on /play, /leaderboard,
+  /forgot-password and 404; no adsbygoogle <ins> units anywhere.
+
+STILL NEEDED (not code)
+- Keep publishing original posts (the last one is dated 2026-09-04).
+- Let search traffic grow; the 2026-09-09 Search Console export showed roughly
+  9 clicks and 145 impressions per day.
+- Wait 2-4 weeks before requesting another review.
+
+FILES TOUCHED
+- public/index.html, public/main.js, public/sw.js, views/partials/head.ejs,
+  server/index.js, ADSENSE_SETUP.md, WORKLOG.txt
+
+
+2026-10-28 — AdSense rejected again: previous cleanup never shipped
+--------------------------------------------------------------------
+
+PROBLEM
+Low-value content rejection again. Production still served the old /play page:
+AdSense loader plus placeholder slots 9876543210 and 1234567890 on the lobby
+and post-game screens. The 28 September cleanup lived only in the working tree.
+The blog also had not been updated since 4 September, so "ongoing curation"
+was not visible to reviewers. /uno-unblocked remained a crawlable doorway
+page for "unblocked games," which AdSense treats as low quality.
+
+FIXES
+- Same ad-placement cleanup as 28 September, plus crawlable rules/controls
+  HTML (#play-about) on the /play lobby so a reviewer who lands on the game
+  URL sees publisher content instead of an empty canvas.
+- Four original October posts (classroom hosting, voice chat, stall/reconnect,
+  Play for Places vs elimination) and a dated /whats-new changelog.
+- /uno-unblocked: rewritten as a no-download page, noindex, no ads, dropped
+  from the sitemap and footer. Circumvention language removed.
+- Ads off contact + legal pages. Leaderboard already noindex from Sept 28.
+- Homepage proof bar no longer claims "2500 games / 500 players / 4.8 rating"
+  with no source. Replaced with real product facts (20 players, 3 modes,
+  0 downloads, free).
+- Cache bump: style.css 51 -> 52, sw.js uno-v59 -> uno-v60.
+
+VERIFICATION
+- Local fetches: ad script on content pages only; absent on /play, /leaderboard,
+  /uno-unblocked, /contact, /privacy-policy. No placeholder <ins> units.
+- Sitemap includes /whats-new and the four new posts; omits /uno-unblocked.
+- Browser: /play lobby scrolls to play-about; /whats-new and a new blog post
+  render with dates and author box.
+
+BEFORE THE NEXT REVIEW
+Deploy this working tree, confirm production /play has no AdSense script,
+wait 2-4 weeks for recrawl, then resubmit. Do not tick the confirm box while
+production still serves placeholder ads.
+
+FILES TOUCHED
+- public/index.html, public/main.js, public/style.css, public/sw.js
+- views/partials/head.ejs, views/partials/footer.ejs, views/homepage.ejs
+- views/about.ejs, views/uno-unblocked.ejs, views/whats-new.ejs (new)
+- views/blog/hosting-uno-for-a-classroom.ejs,
+  views/blog/voice-chat-in-online-uno.ejs,
+  views/blog/why-online-uno-games-stall.ejs,
+  views/blog/play-for-places-vs-elimination.ejs
+- server/index.js, server/routes/seoPages.js
+- ADSENSE_SETUP.md, WORKLOG.txt

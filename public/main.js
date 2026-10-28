@@ -3835,8 +3835,6 @@
     }
 
     $postgameModal.style.display = 'flex';
-    // Initialize post-game ad after modal is shown
-    initPostgameAd();
   }
 
   socket.on('game_over_stats', (data) => {
@@ -4122,48 +4120,4 @@
       });
     });
   }
-
-  // ═══════════════════════════════════════════════════════════════════════════
-  // ── AdSense Integration ────────────────────────────────────────────────────
-  // Non-intrusive Google ads shown in the lobby and after games end.
-  // ═══════════════════════════════════════════════════════════════════════════
-  let _lobbyAdInitialized = false;
-  let _postgameAdInitialized = false;
-
-  // Initialize lobby ad when user first visits lobby
-  function initLobbyAd() {
-    if (_lobbyAdInitialized) return;
-    try {
-      const adElements = document.querySelectorAll('.lobby-ad-container .adsbygoogle');
-      adElements.forEach(ad => {
-        if (!ad.dataset.adsbygoogleStatus) {
-          (window.adsbygoogle = window.adsbygoogle || []).push({});
-        }
-      });
-      _lobbyAdInitialized = true;
-    } catch (e) {
-      console.warn('[AdSense] Lobby ad init failed:', e);
-    }
-  }
-
-  // Initialize post-game ad when modal is shown
-  function initPostgameAd() {
-    if (_postgameAdInitialized) return;
-    try {
-      const adElements = document.querySelectorAll('.postgame-ad-container .adsbygoogle');
-      adElements.forEach(ad => {
-        if (!ad.dataset.adsbygoogleStatus) {
-          (window.adsbygoogle = window.adsbygoogle || []).push({});
-        }
-      });
-      _postgameAdInitialized = true;
-    } catch (e) {
-      console.warn('[AdSense] Post-game ad init failed:', e);
-    }
-  }
-
-  // Initialize lobby ad after page load
-  window.addEventListener('load', () => {
-    setTimeout(initLobbyAd, 2000); // Delay to not interfere with game load
-  });
 })();

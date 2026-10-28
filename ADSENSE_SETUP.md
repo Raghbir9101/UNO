@@ -2,114 +2,58 @@
 
 ## Current Implementation
 
-AdSense has been integrated into your UNO game with **non-intrusive** ad placements that don't disrupt gameplay:
+The AdSense loader (`adsbygoogle.js`) is included only on server-rendered
+**content** pages via `views/partials/head.ejs`: the homepage, rules and guide
+pages, the blog, What's New, the FAQ, and the score calculator. Ads on those
+pages are placed by **Auto ads**.
 
-### Ad Placements
+It is deliberately **not** loaded on:
 
-1. **Lobby Ad** (Bottom of main lobby screen)
-   - Shows below the "View Leaderboard" link
-   - Visible when players are choosing to create/join rooms
-   - Users see this while waiting, not during active gameplay
+| Page | Why |
+|------|-----|
+| `/play` (game SPA) | Google's own policy: do not put content ads on game interfaces. Reviewers who land here now see rules/controls HTML in `#play-about` instead of empty canvas + ads. Ownership meta stays. |
+| `/leaderboard` | A list of nicknames. `noindex`. |
+| `/uno-unblocked` | Legacy URL that targeted "unblocked games." `noindex`, no ads, removed from the sitemap. |
+| `/contact`, `/privacy-policy`, `/terms`, `/cookie-policy` | Utility / legal. |
+| `/forgot-password`, `/reset-password`, `/admin/analytics`, 404 | Utility pages, `noindex`. |
 
-2. **Post-Game Ad** (In the game stats modal)
-   - Shows after a match ends, between rewards and stats table
-   - Perfect timing: players are taking a break anyway
-   - Natural moment for an ad without frustration
+To keep the loader off any other server-rendered page, pass `noAds: true` to
+`res.render()`.
 
-### What You Need to Do
+The `google-adsense-account` meta tag stays on every page (including `/play`)
+so site-ownership verification keeps working.
 
-#### Step 1: Create Ad Units in Google AdSense
+## Why the last review still failed
 
-1. Log into your [Google AdSense dashboard](https://www.google.com/adsense/)
-2. Go to **Ads** → **By ad unit** → **Display ads**
-3. Create **two new ad units**:
-   - **Lobby Ad** (responsive display ad)
-   - **Post-Game Ad** (responsive display ad)
-4. Copy the **ad slot IDs** for each unit
+The 28 September cleanup (ads off `/play`, no ads on the leaderboard) was
+**never deployed**. Production `/play` still served placeholder ad units
+(`data-ad-slot="9876543210"` / `1234567890`) on the lobby and post-game
+screens — exactly the "ads on screens without publisher content" pattern
+AdSense flags as low-value content.
 
-#### Step 2: Replace Placeholder Ad Slot IDs
+The blog also had not been updated since 4 September, which fails the
+"ongoing curation" line in the rejection notice.
 
-Open `public/index.html` and replace the placeholder ad slot IDs:
+## Before requesting another review
 
-**Lobby Ad** (around line 211):
-```html
-<ins class="adsbygoogle"
-     style="display:block"
-     data-ad-client="ca-pub-5274802993197394"
-     data-ad-slot="REPLACE_WITH_LOBBY_AD_SLOT_ID"  <!-- Change this -->
-     data-ad-format="auto"
-     data-full-width-responsive="true"></ins>
-```
+1. **Deploy this branch to production.** Confirm on `https://playunofree.com/play`
+   that there is **no** `adsbygoogle.js` script and **no** `<ins class="adsbygoogle">`.
+2. Confirm `/whats-new` and the four October blog posts return 200.
+3. Confirm `/uno-unblocked` has `<meta name="robots" content="noindex,follow">`.
+4. Wait **at least 2–4 weeks** after deploy. Resubmitting the same week rarely
+   passes; crawlers need to recrawl `/play` and the new articles.
+5. Do not tick "I confirm I have fixed the issues" until those URLs match
+   production, not just localhost.
 
-**Post-Game Ad** (around line 502):
-```html
-<ins class="adsbygoogle"
-     style="display:block"
-     data-ad-client="ca-pub-5274802993197394"
-     data-ad-slot="REPLACE_WITH_POSTGAME_AD_SLOT_ID"  <!-- Change this -->
-     data-ad-format="auto"
-     data-full-width-responsive="true"></ins>
-```
+## Adding Manual Ad Units Later (after approval)
 
-#### Step 3: Deploy and Verify
+Only do this once the site is approved:
 
-1. Deploy the updated code to your server
-2. Wait 24-48 hours for Google to review your site
-3. Check AdSense dashboard for impressions
-
-### Technical Details
-
-- **AdSense script**: Loaded in `<head>` with `async` attribute
-- **Initialization**: Ads are lazy-loaded to avoid slowing down game startup
-  - Lobby ad: 2 seconds after page load
-  - Post-game ad: When the modal is shown
-- **Responsive**: Ads automatically adapt to mobile/desktop
-- **Styled**: Glass-panel styling matches your game's design
-
-### Performance Notes
-
-- Ads use `async` loading - won't block game startup
-- Only initialized when visible (lazy loading)
-- Fail gracefully if AdSense is blocked
-- Mobile-optimized with responsive sizing
-
-### Privacy & UX
-
-✅ **Good**: Ads appear during natural breaks (lobby, post-game)  
-✅ **Good**: Never during active gameplay  
-✅ **Good**: Styled to match your game's aesthetic  
-✅ **Good**: Auto-hide if ad blocking is detected
-
-### Troubleshooting
-
-**Ads not showing?**
-- Check ad slot IDs are correct
-- Verify site is approved in AdSense dashboard
-- Check browser console for errors
-- AdSense can take 24-48 hours to activate
-
-**Ads look broken?**
-- AdSense may show blank/test ads initially
-- Real ads appear after site review
-- Check responsive styling on mobile
-
-**Want to add more ad spots?**
-- Consider: Waiting room (while players join)
-- Consider: Browse rooms screen
-- **Avoid**: During active gameplay - will frustrate users
-
-## Revenue Optimization Tips
-
-1. **Wait for approval**: Don't expect revenue immediately
-2. **Traffic matters**: More players = more impressions
-3. **User experience first**: Don't add too many ads
-4. **Monitor performance**: Use AdSense analytics to optimize
-
-## Current Ad Locations Summary
-
-| Location | When Shown | User State | Intrusion Level |
-|----------|-----------|------------|----------------|
-| Lobby | Main screen | Deciding what to do | Low ✅ |
-| Post-Game | After match | Reviewing stats | Low ✅ |
-
-Good luck with monetization! 🎮💰
+1. In AdSense, go to **Ads → By ad unit → Display ads** and create a unit.
+2. Paste the `<ins class="adsbygoogle" ...>` block with the **real**
+   `data-ad-slot` ID into a **content** page, followed by
+   `<script>(adsbygoogle = window.adsbygoogle || []).push({});</script>`.
+3. Never ship placeholder slot IDs.
+4. Do not put content ads back on `/play`. If you later want rewarded /
+   interstitial game ads, that is a different Google product (H5 Games Ads),
+   not AdSense for content.

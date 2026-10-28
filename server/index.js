@@ -114,6 +114,7 @@ app.get('/forgot-password', (req, res) => {
     description: 'Reset the password for your Play UNO Free account.',
     canonical: `${res.locals.baseUrl}/forgot-password`,
     extraHead: '<meta name="robots" content="noindex,nofollow">',
+    noAds: true,
   });
 });
 
@@ -123,6 +124,7 @@ app.get('/reset-password', (req, res) => {
     description: 'Choose a new password for your Play UNO Free account.',
     canonical: `${res.locals.baseUrl}/reset-password`,
     extraHead: '<meta name="robots" content="noindex,nofollow">',
+    noAds: true,
   });
 });
 
@@ -134,6 +136,7 @@ app.get('/admin/analytics', async (req, res) => {
       title: 'Page Not Found — UNO Online',
       description: 'The page you are looking for does not exist.',
       canonical: (process.env.BASE_URL || 'https://playunofree.com') + req.path,
+      noAds: true,
     });
   }
   if (!dbReady()) return res.status(503).send('Database not connected — analytics unavailable');
@@ -166,6 +169,7 @@ app.get('/admin/analytics', async (req, res) => {
       description: 'Interactive analytics dashboard with charts, filters, and data tables.',
       canonical: (process.env.BASE_URL || 'https://playunofree.com') + '/admin/analytics',
       extraHead: '<meta name="robots" content="noindex,nofollow">',
+      noAds: true,
       data,
     });
   } catch (err) {
@@ -209,6 +213,8 @@ app.get('/leaderboard', (req, res) => {
     title: 'UNO Leaderboard — Top Players This Week & All Time | Play UNO Free',
     description: 'The best UNO players on Play UNO Free, ranked by wins. See the weekly and all-time leaderboards — then jump into a free game and climb the ranks.',
     canonical: `${base}/leaderboard`,
+    extraHead: '<meta name="robots" content="noindex,follow">',
+    noAds: true,
     board: statsStore.getLeaderboard(20),
   });
 });
@@ -277,7 +283,8 @@ app.use((req, res) => {
   res.status(404).render('404', {
     title: 'Page Not Found — UNO Online',
     description: 'The page you are looking for does not exist.',
-    canonical: (process.env.BASE_URL || 'https://yourdomain.com') + req.path,
+    canonical: (process.env.BASE_URL || 'https://playunofree.com') + req.path,
+    noAds: true,
   });
 });
 

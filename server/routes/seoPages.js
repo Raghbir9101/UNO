@@ -27,7 +27,7 @@ function renderPage(res, view, overrides = {}) {
 router.get('/', (req, res) => {
   const base = res.locals.baseUrl || process.env.BASE_URL || 'https://playunofree.com';
   renderPage(res, 'homepage', {
-    title: 'Play UNO Online Free — No Download, No Sign-Up',
+    title: 'Play UNO Online Free — Multiplayer UNO With Friends',
     description: 'Play UNO online free with friends or strangers — Classic, No Mercy, and custom house rules. No download, no sign-up. Private rooms, up to 20 players. 100% free forever.',
     canonical: `${base}/`,
     jsonLd: [
@@ -37,6 +37,14 @@ router.get('/', (req, res) => {
         "name": SITE_NAME,
         "url": base,
         "description": "Free browser-based multiplayer UNO card game"
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "Organization",
+        "name": SITE_NAME,
+        "url": base,
+        "logo": `${base}/images/icon-512.png`,
+        "sameAs": ["https://www.instagram.com/playunofree/"]
       },
       {
         "@context": "https://schema.org",
@@ -247,6 +255,34 @@ router.get('/20-player-uno', (req, res) => {
     title: '20-Player UNO — Play UNO With More Than 4 Players Online',
     description: 'Need UNO for more than 4 players? Play free online with up to 20 players in one room. Double decks, auto-play, spectator mode — perfect for big groups.',
     canonical: `${base}/20-player-uno`,
+    jsonLd: [
+      {
+        "@context": "https://schema.org", "@type": "Article",
+        "headline": "20-Player UNO — Play UNO With More Than 4 Players Online",
+        "description": "How large-group UNO works online: how many players can play, the automatic double deck for 11+ players, host controls, and how to create a 20-player game.",
+        "author": { "@type": "Organization", "name": SITE_NAME },
+        "publisher": { "@type": "Organization", "name": SITE_NAME },
+        "datePublished": "2026-07-12",
+        "dateModified": "2026-09-20",
+        "mainEntityOfPage": `${base}/20-player-uno`
+      },
+      {
+        "@context": "https://schema.org", "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "Home", "item": `${base}/` },
+          { "@type": "ListItem", "position": 2, "name": "20-Player UNO", "item": `${base}/20-player-uno` }
+        ]
+      },
+      {
+        "@context": "https://schema.org", "@type": "FAQPage",
+        "mainEntity": [
+          { "@type": "Question", "name": "How many players can play UNO?", "acceptedAnswer": { "@type": "Answer", "text": "The physical UNO box supports 2 to 10 players, and most online versions cap you at 4. Play UNO Free supports up to 20 players in a single real-time room." } },
+          { "@type": "Question", "name": "Can you play UNO with more than 4 players online?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. While most online UNO games stop at 4 players, Play UNO Free lets up to 20 people share one live table, with the layout reshaping itself as more players join." } },
+          { "@type": "Question", "name": "How do I create a 20-player UNO game?", "acceptedAnswer": { "@type": "Answer", "text": "Open the game, enter a nickname and create a room, then share the room code or invite link with up to 19 other people. When everyone has joined, the host starts the game." } },
+          { "@type": "Question", "name": "How does the deck work with so many players?", "acceptedAnswer": { "@type": "Answer", "text": "Games of 11 or more players automatically use a double deck of 220 cards, and the engine reshuffles the discard pile so the draw pile never runs dry mid-game." } },
+        ]
+      }
+    ],
   });
 });
 
@@ -281,13 +317,36 @@ router.get('/multiplayer', (req, res) => {
   });
 });
 
-// ── UNO Unblocked ──
+// ── UNO Unblocked (kept for existing links; noindex — "unblocked games"
+//     doorway pages are a common AdSense low-value-content flag) ──
 router.get('/uno-unblocked', (req, res) => {
   const base = res.locals.baseUrl || process.env.BASE_URL || 'https://playunofree.com';
   renderPage(res, 'uno-unblocked', {
-    title: 'UNO Unblocked — Play Free Online, No Download',
-    description: 'Play UNO unblocked in your browser. No download, no install, no signup — works on Chromebooks and any device with a browser. 100% free.',
+    title: 'Play UNO in Your Browser — No Download',
+    description: 'Play UNO in your browser with no download or install. Works on Chromebooks, phones, and laptops. Free, no signup.',
     canonical: `${base}/uno-unblocked`,
+    extraHead: '<meta name="robots" content="noindex,follow">',
+    noAds: true,
+  });
+});
+
+// ── What's New (dated changelog — ongoing-curation signal for reviewers) ──
+router.get('/whats-new', (req, res) => {
+  const base = res.locals.baseUrl || process.env.BASE_URL || 'https://playunofree.com';
+  renderPage(res, 'whats-new', {
+    title: "What's New in Play UNO Free — Changelog",
+    description: 'Recent updates to Play UNO Free: voice chat, 20-player rooms, house rules, cosmetics, and the strategy guides we publish alongside the game.',
+    canonical: `${base}/whats-new`,
+    jsonLd: {
+      "@context": "https://schema.org", "@type": "Article",
+      "headline": "What's New in Play UNO Free",
+      "description": "Dated changelog of game features and editorial updates.",
+      "author": { "@type": "Organization", "name": SITE_NAME },
+      "publisher": { "@type": "Organization", "name": SITE_NAME },
+      "datePublished": "2026-08-09",
+      "dateModified": "2026-10-28",
+      "mainEntityOfPage": `${base}/whats-new`
+    },
   });
 });
 
@@ -297,6 +356,42 @@ router.get('/uno-unblocked', (req, res) => {
 // from this one array. To publish a new post: add an entry here and create the
 // matching view at views/blog/<slug>.ejs. `date` is ISO (YYYY-MM-DD).
 const BLOG_POSTS = [
+  {
+    slug: 'play-for-places-vs-elimination',
+    title: 'Play for Places vs Elimination: Which House Rule Fits Your Table?',
+    description: 'Two ways to keep a big UNO table engaged after the first player goes out. When Play for Places shines, when elimination is better, and how we run both online.',
+    category: 'House Rules',
+    readTime: '8 min read',
+    date: '2026-10-28',
+    excerpt: 'First-out-wins is fine for four people. At ten or twenty, half the table sits around watching. Here is how Play for Places and elimination change the last ten minutes of a round — and which one we actually use.',
+  },
+  {
+    slug: 'why-online-uno-games-stall',
+    title: 'Why Online UNO Games Stall — and How We Stop Them',
+    description: 'Disconnected phones, AFK players, and empty draw piles kill online UNO. How auto-play, reconnection, turn timers, and a double deck keep a live table moving.',
+    category: 'Product',
+    readTime: '8 min read',
+    date: '2026-10-22',
+    excerpt: 'The unglamorous half of an online card game is keeping it from freezing. This is the engineering behind reconnect, auto-play, and why a 20-player room does not run out of cards.',
+  },
+  {
+    slug: 'voice-chat-in-online-uno',
+    title: 'Voice Chat in Online UNO: How It Works and When to Use It',
+    description: 'Optional per-room voice chat for Play UNO Free: who can join, how mute works, why spectators stay out, and when a mic actually makes the table better.',
+    category: 'Product',
+    readTime: '7 min read',
+    date: '2026-10-15',
+    excerpt: 'Text chat is fine. Hearing someone yell UNO is better. Here is how room voice chat works in the browser, who it includes, and how to leave it without leaving the game.',
+  },
+  {
+    slug: 'hosting-uno-for-a-classroom',
+    title: 'How to Host UNO for a Classroom (or Any Group of 10–20)',
+    description: 'A practical hosting guide for teachers, youth groups, and party hosts: private rooms, timers, bots as spares, No Mercy vs Classic, and what actually goes wrong with a huge table.',
+    category: 'Multiplayer',
+    readTime: '9 min read',
+    date: '2026-10-08',
+    excerpt: 'A 20-player UNO game is a different job from a kitchen-table four. This is the checklist we use: room setup, rules that keep it brisk, and the failure modes you can avoid in the first minute.',
+  },
   {
     slug: 'how-to-win-at-uno',
     title: 'How to Win at UNO: 12 Strategies That Actually Work',
@@ -542,6 +637,7 @@ router.get('/contact', (req, res) => {
     title: 'Contact Us — Play UNO Free',
     description: 'Get in touch with the Play UNO Free team. Report bugs, request features, or send business inquiries.',
     canonical: `${base}/contact`,
+    noAds: true,
   });
 });
 
@@ -552,6 +648,7 @@ router.get('/privacy-policy', (req, res) => {
     title: 'Privacy Policy — Play UNO Free',
     description: 'Play UNO Free privacy policy. Learn about data collection, cookies, and your rights.',
     canonical: `${base}/privacy-policy`,
+    noAds: true,
   });
 });
 
@@ -562,6 +659,7 @@ router.get('/terms', (req, res) => {
     title: 'Terms of Service — Play UNO Free',
     description: 'Play UNO Free terms of service. User conduct, intellectual property, and liability.',
     canonical: `${base}/terms`,
+    noAds: true,
   });
 });
 
@@ -572,6 +670,7 @@ router.get('/cookie-policy', (req, res) => {
     title: 'Cookie Policy — Play UNO Free',
     description: 'Play UNO Free cookie policy. Essential, analytics, and advertising cookies explained.',
     canonical: `${base}/cookie-policy`,
+    noAds: true,
   });
 });
 
@@ -612,7 +711,7 @@ router.get('/sitemap.xml', (req, res) => {
     { url: '/faq', changefreq: 'monthly', priority: '0.7' },
     { url: '/20-player-uno', changefreq: 'monthly', priority: '0.7' },
     { url: '/multiplayer', changefreq: 'monthly', priority: '0.7' },
-    { url: '/uno-unblocked', changefreq: 'monthly', priority: '0.7' },
+    { url: '/whats-new', changefreq: 'weekly', priority: '0.6', lastmod: '2026-10-28' },
     { url: '/blog', changefreq: 'weekly', priority: '0.7' },
     ...BLOG_POSTS.map(p => ({ url: `/blog/${p.slug}`, changefreq: 'monthly', priority: '0.6', lastmod: p.date })),
     { url: '/about', changefreq: 'yearly', priority: '0.5' },
