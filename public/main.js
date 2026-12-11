@@ -1434,7 +1434,19 @@
     showScreen($lobby);
   });
 
+  // Re-run the Monetag tag so each game start gets a chance at an ad.
+  // shortcut: Monetag decides whether/what to show (frequency caps), so not every start gets one.
+  function loadMonetag() {
+    const s = document.createElement('script');
+    s.src = 'https://quge5.com/88/tag.min.js';
+    s.dataset.zone = '323209';
+    s.dataset.cfasync = 'false';
+    s.async = true;
+    document.head.appendChild(s);
+  }
+
   socket.on('game_started', (data) => {
+    loadMonetag();
     showToast('Game started!');
     if (data.settings) applySettings(data.settings);
     startGameUI();
