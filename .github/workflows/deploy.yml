@@ -36,8 +36,17 @@ jobs:
             export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
             [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh" || true
             [ -f "$HOME/.profile" ] && . "$HOME/.profile" || true
+            # This app needs Node >= 20 (sharp 0.35, mongoose 9). Other PM2 apps on this
+            # VPS may use an older default Node, so select 22 for this deploy only.
+            nvm use 22 >/dev/null 2>&1 || true
             set -euo pipefail
             echo "node: $(command -v node) $(node -v)  pm2: $(command -v pm2)"
+            # Refuse to deploy on an old Node: a fresh `npm ci` would install packages
+            # the app cannot load and take the site down.
+            if [ "$(node -p 'process.versions.node.split(".")[0]')" -lt 20 ]; then
+              echo "ERROR: Node $(node -v) is too old (need >= 20). Nothing was changed."
+              exit 1
+            fi
             cd "${{ secrets.VPS_APP_PATH }}"
 
             echo "== before: $(git rev-parse --short HEAD)"
