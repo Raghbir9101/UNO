@@ -267,6 +267,25 @@
     </div>
   </section>
 
+  <!-- ══════════ GUIDES ══════════ -->
+  <section class="section home-guides" id="guides">
+    <div class="container">
+      <h2 class="section-title">Learn UNO: <span class="text-gradient">Guides &amp; Strategy</span></h2>
+      <p class="section-subtitle">Original write-ups on rules, house rules and winning tactics, written from the games played on this site.</p>
+      <div class="blog-grid">
+        <% (typeof latestPosts !== 'undefined' ? latestPosts : []).forEach(function(post){ %>
+        <article class="blog-card">
+          <p class="blog-meta"><%= post.category %> · <%= post.readTime %></p>
+          <h3><a href="/blog/<%= post.slug %>"><%= post.title %></a></h3>
+          <p><%= post.excerpt %></p>
+          <a class="blog-read-more" href="/blog/<%= post.slug %>">Read the guide →</a>
+        </article>
+        <% }); %>
+      </div>
+      <p class="guides-more"><a href="/blog">All guides</a> · <a href="/rules">Official rules</a> · <a href="/how-to-play">How to play</a> · <a href="/uno-score-calculator">Score calculator</a> · <a href="/whats-new">What's new</a></p>
+    </div>
+  </section>
+
   <!-- ══════════ FINAL CTA ══════════ -->
   <section class="section final-cta" id="final-cta">
     <div class="container final-cta-inner">

@@ -23,6 +23,40 @@ To keep the loader off any other server-rendered page, pass `noAds: true` to
 The `google-adsense-account` meta tag stays on every page (including `/play`)
 so site-ownership verification keeps working.
 
+## Status as of 11 December 2026
+
+Verified against production (playunofree.com): `/play`, `/leaderboard` and
+`/uno-unblocked` serve **no** AdSense script and no placeholder units; `/whats-new`
+and the October posts are live; `ads.txt` is served. The old deployment gap is closed.
+
+Added in this pass:
+- Two new original guides dated 11 Dec (online hosting guide, scoring guide) and a
+  "Learn UNO" guides section on the homepage, so the content is reachable from the
+  pages that get nearly all the traffic. Blog was previously 6 weeks stale.
+- 404 pages are `noindex`.
+- Visit tracking fixed: it was logging API calls (`/api/progress/...`) as page views
+  of `/`, `/meta`, `/me`, `/config`, `/wallet`, inflating the dashboard, and was
+  counting scanner 404s (`/etc/passwd`, `/.git/config`). Historical rows are not
+  rewritten, so expect the old numbers to overstate real pageviews.
+
+### Do this in the AdSense dashboard (cannot be done in code)
+
+1. **Consent message for UK/EEA/Switzerland visitors** (about a quarter of traffic).
+   AdSense -> Privacy & messaging -> create a GDPR message and publish it. Google's
+   consent tool loads through the existing `adsbygoogle.js` tag, so no code change is
+   needed. Without it, ads to those users can be restricted and approval can stall.
+2. Check **Sites** shows `playunofree.com` as the exact domain you are requesting
+   review for, and that `ads.txt` status is "Authorized".
+3. Only click "Request review" after production has been serving the current content
+   for 2-4 weeks.
+
+### Do not
+
+- Put ad units on `/play` or on any screen a player sees mid-game.
+- Redirect or navigate players to a page to create extra ad impressions (for example
+  after every game). Google treats that as invalid traffic and it can end the account.
+- Use the dashboard's "visits" as a pageview estimate; use AdSense's own report.
+
 ## Why the last review still failed
 
 The 28 September cleanup (ads off `/play`, no ads on the leaderboard) was

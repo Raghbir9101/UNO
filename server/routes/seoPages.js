@@ -27,6 +27,7 @@ function renderPage(res, view, overrides = {}) {
 router.get('/', (req, res) => {
   const base = res.locals.baseUrl || process.env.BASE_URL || 'https://playunofree.com';
   renderPage(res, 'homepage', {
+    latestPosts: [...BLOG_POSTS].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3),
     title: 'Play UNO Online Free — Multiplayer UNO With Friends',
     description: 'Play UNO online free with friends or strangers — Classic, No Mercy, and custom house rules. No download, no sign-up. Private rooms, up to 20 players. 100% free forever.',
     canonical: `${base}/`,
@@ -356,6 +357,24 @@ router.get('/whats-new', (req, res) => {
 // from this one array. To publish a new post: add an entry here and create the
 // matching view at views/blog/<slug>.ejs. `date` is ISO (YYYY-MM-DD).
 const BLOG_POSTS = [
+  {
+    slug: 'how-to-play-uno-online-with-friends',
+    title: 'How to Play UNO Online With Friends: Create a Room and Invite Your Group',
+    description: 'A step-by-step guide to hosting a free online UNO game: create a private room, share the invite link, pick a mode, add bots, and keep a big group moving.',
+    category: 'Guides',
+    readTime: '6 min read',
+    date: '2026-12-11',
+    excerpt: 'From the first click to the first card: how to build a private table, share the link, choose Classic or No Mercy, and keep a mixed group of phones and laptops in one game.',
+  },
+  {
+    slug: 'uno-scoring-explained',
+    title: 'UNO Scoring Explained: Points, Target Scores and Match Variations',
+    description: 'How official UNO scoring works: card values, a worked example, the 500-point target, shorter and longer matches, and variations that change how the game feels.',
+    category: 'Rules',
+    readTime: '6 min read',
+    date: '2026-12-11',
+    excerpt: 'One round is a game. A scored match is a contest. Card values, a worked example, the 500-point target, and the variations worth trying at your table.',
+  },
   {
     slug: 'play-for-places-vs-elimination',
     title: 'Play for Places vs Elimination: Which House Rule Fits Your Table?',

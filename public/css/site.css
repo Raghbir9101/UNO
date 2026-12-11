@@ -923,3 +923,17 @@ a:hover { color: #fff; }
   border-radius: 50%;
   background: radial-gradient(ellipse, rgba(0, 0, 0, 0.55), transparent 70%);
 }
+
+
+/* ── Content tables (scoring guide etc.) ── */
+.rules-table { width: 100%; border-collapse: collapse; margin: 20px 0 28px; font-size: 0.98rem; }
+.rules-table th, .rules-table td { text-align: left; padding: 12px 16px; border-bottom: 1px solid var(--glass-border); }
+.rules-table th { font-family: var(--font-data); font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); }
+.rules-table td { color: var(--steel-300); }
+.rules-table tbody tr:hover td { background: var(--glass-bg); }
+
+/* ── Homepage: guides strip ── */
+.home-guides .blog-grid { grid-template-columns: repeat(3, 1fr); margin: 32px 0 20px; }
+.home-guides .blog-card { padding: 24px; }
+.home-guides .guides-more { text-align: center; margin-top: 8px; }
+@media (max-width: 900px) { .home-guides .blog-grid { grid-template-columns: 1fr; } }
