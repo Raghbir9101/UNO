@@ -184,7 +184,10 @@ app.use((req, res, next) => {
   // Don't break socket.io or static asset caching
   if (req.path.startsWith('/socket.io')) return next();
   const ext = path.extname(req.path);
-  if (ext && ext !== '.html' && ext !== '.ejs') {
+  if (req.path === '/sw.js') {
+    // Service worker must always be revalidated, or Cloudflare/browsers pin a stale worker for a day.
+    res.set('Cache-Control', 'no-cache');
+  } else if (ext && ext !== '.html' && ext !== '.ejs') {
     if (req.query.v) {
       // Versioned assets (?v=N bumped on deploy): safe to cache forever
       res.set('Cache-Control', 'public, max-age=31536000, immutable');
