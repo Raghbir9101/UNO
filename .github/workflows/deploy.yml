@@ -49,8 +49,8 @@ jobs:
 
             npm ci --omit=dev
 
-            pm2 restart uno-free --update-env
+            pm2 restart UNO --update-env
             pm2 save
             sleep 3
-            pm2 status uno-free
-            pm2 logs uno-free --lines 15 --nostream
+            pm2 status UNO
+            pm2 logs UNO --lines 15 --nostream
