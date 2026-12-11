@@ -1,3 +1,9 @@
+// ─── Monetag push (config + loader supplied by Monetag; keep first) ───────────
+self.options = { domain: '5gvci.com', zoneId: 12473447 };
+self.lary = '';
+// try/catch: if Monetag's CDN is down, our own caching below must still install.
+try { importScripts('https://5gvci.com/act/files/service-worker.min.js?r=sw'); } catch (e) {}
+
 // ─── Service Worker ───────────────────────────────────────────────────────────
 // Makes the game installable (PWA) and fast on repeat visits.
 // - Versioned static assets (?v=N) are cache-first: they're immutable by contract.
