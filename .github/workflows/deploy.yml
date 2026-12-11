@@ -1,0 +1,49 @@
+name: Deploy to VPS
+
+# Runs when something lands on main, or manually from the Actions tab.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Never run two deploys at once; a newer push waits for the current one.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Pull latest code and restart on the VPS
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          # Optional but recommended: pins the server's SSH host key so the
+          # runner cannot be tricked into logging in to an impostor.
+          # Get it with:  ssh-keygen -lf <(ssh-keyscan -t ed25519 YOUR_HOST 2>/dev/null)
+          fingerprint: ${{ secrets.VPS_HOST_FINGERPRINT }}
+          command_timeout: 8m
+          script_stop: true
+          script: |
+            set -euo pipefail
+            cd "${{ secrets.VPS_APP_PATH }}"
+
+            echo "== before: $(git rev-parse --short HEAD)"
+            git fetch origin main
+            # Fast-forward only: fails loudly instead of creating merge commits
+            # or overwriting local changes on the server.
+            git merge --ff-only origin/main
+            echo "== after:  $(git rev-parse --short HEAD)"
+
+            npm ci --omit=dev
+
+            pm2 restart uno-free --update-env
+            pm2 save
+            sleep 3
+            pm2 status uno-free
+            pm2 logs uno-free --lines 15 --nostream
