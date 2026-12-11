@@ -30,7 +30,14 @@ jobs:
           command_timeout: 8m
           script_stop: true
           script: |
+            # Non-interactive SSH does not load ~/.bashrc, so node/npm/pm2 are
+            # not on PATH by default. Load them the way a login shell would.
+            export PATH="$PATH:/usr/local/bin:/usr/local/sbin:/usr/bin"
+            export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
+            [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh" || true
+            [ -f "$HOME/.profile" ] && . "$HOME/.profile" || true
             set -euo pipefail
+            echo "node: $(command -v node) $(node -v)  pm2: $(command -v pm2)"
             cd "${{ secrets.VPS_APP_PATH }}"
 
             echo "== before: $(git rev-parse --short HEAD)"
