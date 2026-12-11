@@ -215,8 +215,8 @@ router.get('/uno-no-mercy', (req, res) => {
 router.get('/rules/stacking', (req, res) => {
   const base = res.locals.baseUrl || process.env.BASE_URL || 'https://playunofree.com';
   renderPage(res, 'stacking', {
-    title: 'UNO Stacking Rules — Can You Stack +2 and +4 Cards?',
-    description: 'Can you stack a +2 on a +2 in UNO? Officially no — but it\'s the world\'s favorite house rule. Full stacking rules explained, plus how to play UNO with stacking online free.',
+    title: 'Can You Stack +2 and +4 in UNO? Stacking Rules Explained',
+    description: 'Can you stack a +2 on a +2 or a +4 on a +2? Not in the official rules, but almost every table does. How each stacking house rule works, and play with stacking free online.',
     canonical: `${base}/rules/stacking`,
     jsonLd: {
       "@context": "https://schema.org", "@type": "Article",
@@ -291,8 +291,8 @@ router.get('/20-player-uno', (req, res) => {
 router.get('/multiplayer', (req, res) => {
   const base = res.locals.baseUrl || process.env.BASE_URL || 'https://playunofree.com';
   renderPage(res, 'multiplayer', {
-    title: 'Multiplayer UNO Online — Play With Friends or Strangers',
-    description: 'Play UNO online with friends via invite link, or join a public room and play with strangers. Real-time multiplayer, host controls, up to 20 players — all free.',
+    title: 'Play UNO With Friends Online — Free Rooms and Invite Links',
+    description: 'Play UNO with friends online: create a private room, send one invite link, and play together on any device. Or join a public table with strangers. Up to 20 players, free.',
     canonical: `${base}/multiplayer`,
     jsonLd: [
       {
@@ -413,8 +413,8 @@ const BLOG_POSTS = [
   },
   {
     slug: 'how-to-win-at-uno',
-    title: 'How to Win at UNO: 12 Strategies That Actually Work',
-    description: 'Twelve practical UNO strategies used by strong players — hand management, card counting, when to hold wilds, bluffing the UNO call, and reading the table. Then play free online.',
+    title: 'How to Win at UNO: 12 Strategies That Work',
+    description: 'UNO is not only luck. Twelve tactics strong players use: hand management, when to hold Wilds, counting colors, the UNO call, and reading the table. Practise free online.',
     category: 'Strategy',
     readTime: '9 min read',
     date: '2026-07-22',
@@ -440,8 +440,8 @@ const BLOG_POSTS = [
   },
   {
     slug: 'uno-card-counting-and-odds',
-    title: 'UNO Card Counting and Odds: The Math Behind Better Decisions',
-    description: 'You do not need a photographic memory to count UNO cards. Learn the deck composition, the odds of drawing what you need, and simple counting habits that sharpen every turn.',
+    title: 'UNO Card Counting: The 108-Card Deck and Your Odds',
+    description: 'Every card in the 108-card UNO deck, how many of each color and type, and the odds of drawing what you need. Simple counting habits that win more games.',
     category: 'Strategy',
     readTime: '9 min read',
     date: '2026-07-30',
@@ -458,8 +458,8 @@ const BLOG_POSTS = [
   },
   {
     slug: 'uno-two-player-rules-and-strategy',
-    title: 'UNO With 2 Players: Rules, Reverse Tricks, and Strategy',
-    description: 'How the UNO rules change in a two-player game, why Reverse acts like Skip, and the head-to-head strategy that wins duels. Play 1v1 UNO free online in your browser.',
+    title: 'How to Play UNO With 2 Players: Rules and Strategy',
+    description: 'Playing UNO with two people? Reverse acts like a Skip, Draw cards send your turn back to you, and the endgame is all counting. Rules, tricks and a free place to play 1v1.',
     category: 'Rules',
     readTime: '7 min read',
     date: '2026-08-03',
