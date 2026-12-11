@@ -255,7 +255,7 @@ a:hover { color: #fff; }
 
 /* ── Hero — the game itself is the thesis ── */
 .hero {
-  min-height: 100vh; display: flex; align-items: stretch; justify-content: center;
+  min-height: min(100vh, 860px); display: flex; align-items: stretch; justify-content: center;
   padding: 0; position: relative; overflow: hidden;
   background:
     radial-gradient(ellipse 80% 55% at 50% 42%, rgba(61, 157, 255, 0.07), transparent 65%),
@@ -282,22 +282,24 @@ a:hover { color: #fff; }
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: calc(var(--nav-height) + 64px) 24px 80px;
+  padding: calc(var(--nav-height) + 40px) 24px 40px;
 }
 
 /* The live holo-card fan below the CTA — sits in flow with clear air above and below */
 #hero-canvas {
   display: block;
   flex-shrink: 0;
-  width: min(920px, 130vw);
+  width: min(760px, 120vw);
   max-width: none;
   height: auto;
-  margin-bottom: clamp(32px, 5vh, 56px);
+  /* Decoration goes below the headline + CTAs so the call to action is above the fold */
+  order: 2;
+  margin-top: clamp(8px, 2vh, 24px);
   pointer-events: none;
   opacity: 0.95;
 }
 
-.hero-inner { position: relative; z-index: 1; text-align: center; }
+.hero-inner { position: relative; z-index: 1; text-align: center; order: 1; }
 
 .hero-eyebrow {
   font-family: var(--font-data);
@@ -317,7 +319,7 @@ a:hover { color: #fff; }
 }
 .hero-subtitle {
   font-size: clamp(1.05rem, 2vw, 1.25rem); color: var(--steel-300);
-  max-width: 620px; margin: 0 auto 36px; line-height: 1.6;
+  max-width: 620px; margin: 0 auto 28px; line-height: 1.6;
 }
 .hero-ctas { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; margin-bottom: 32px; }
 .hero-badges { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
