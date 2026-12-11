@@ -11,7 +11,7 @@ const Visit = require('./models/Visit');
 const { dbReady } = require('./db');
 
 const BOT_RE = /bot|crawler|spider|crawling|facebookexternalhit|whatsapp|telegram|slackbot|discordbot|preview|curl|wget|python-requests|headless/i;
-const SKIP_PREFIX = ['/socket.io', '/api', '/admin', '/og/', '/images/', '/css/', '/assets/', '/fonts/'];
+const SKIP_PREFIX = ['/socket.io', '/.well-known', '/api', '/admin', '/og/', '/images/', '/css/', '/assets/', '/fonts/'];
 
 function classifyDevice(ua) {
   if (!ua) return 'unknown';
@@ -46,39 +46,51 @@ function readCookie(req, name) {
 
 // ── Middleware: record the page view, never block the request ──
 function middleware(req, res, next) {
+  // Capture the FULL path before handing off. Express rewrites req.url/req.path
+  // while a mounted sub-router runs (e.g. /api/progress/meta becomes /meta), and
+  // the handlers are synchronous, so reading req.path after next() logged API
+  // calls as page views of "/", "/meta", "/me", "/config", "/wallet".
+  const p = ((req.originalUrl || req.url || '/').split('?')[0]) || '/';
+  const method = req.method;
   next(); // respond first — tracking is entirely out-of-band
 
   try {
-    if (req.method !== 'GET') return;
-    const p = req.path;
+    if (method !== 'GET') return;
     if (SKIP_PREFIX.some(pre => p.startsWith(pre))) return;
     if (/\.[a-z0-9]{2,5}$/i.test(p) && p !== '/play') return; // static files (.js/.css/.png/…)
     if (!dbReady()) return;
 
-    const ua = req.headers['user-agent'] || '';
-    const ip = clientIp(req);
-    const geo = ip ? geoip.lookup(ip) : null;
-    const referer = req.headers.referer || '';
-    const day = new Date().toISOString().slice(0, 10);
-    const playerName = (readCookie(req, 'uno_player') || '').slice(0, 40) || null;
-    const playerUid = (readCookie(req, 'uno_pid') || '').slice(0, 64) || null;
+    // Only count requests that actually served a page: 404s are scanner probes
+    // (/etc/passwd, /.git/config, …), not visitors.
+    res.once('finish', () => {
+      if (res.statusCode >= 400) return;
+      try {
+        const ua = req.headers['user-agent'] || '';
+        const ip = clientIp(req);
+        const geo = ip ? geoip.lookup(ip) : null;
+        const referer = req.headers.referer || '';
+        const day = new Date().toISOString().slice(0, 10);
+        const playerName = (readCookie(req, 'uno_player') || '').slice(0, 40) || null;
+        const playerUid = (readCookie(req, 'uno_pid') || '').slice(0, 64) || null;
 
-    Visit.create({
-      path: p,
-      ip,
-      country: geo ? geo.country : null,
-      region: geo ? geo.region : null,
-      city: geo ? geo.city : null,
-      playerName,
-      playerUid,
-      referer: referer.slice(0, 300),
-      utmSource: (req.query.utm_source || '').toString().slice(0, 60) || null,
-      userAgent: ua.slice(0, 300),
-      device: classifyDevice(ua),
-      language: (req.headers['accept-language'] || '').split(',')[0].slice(0, 12) || null,
-      isBot: BOT_RE.test(ua),
-      sessionKey: crypto.createHash('sha256').update(`${ip}|${ua}|${day}`).digest('hex').slice(0, 16),
-    }).catch(() => { /* analytics never throws at the visitor */ });
+        Visit.create({
+          path: p,
+          ip,
+          country: geo ? geo.country : null,
+          region: geo ? geo.region : null,
+          city: geo ? geo.city : null,
+          playerName,
+          playerUid,
+          referer: referer.slice(0, 300),
+          utmSource: (req.query.utm_source || '').toString().slice(0, 60) || null,
+          userAgent: ua.slice(0, 300),
+          device: classifyDevice(ua),
+          language: (req.headers['accept-language'] || '').split(',')[0].slice(0, 12) || null,
+          isBot: BOT_RE.test(ua),
+          sessionKey: crypto.createHash('sha256').update(`${ip}|${ua}|${day}`).digest('hex').slice(0, 16),
+        }).catch(() => { /* analytics never throws at the visitor */ });
+      } catch { /* analytics never throws at the visitor */ }
+    });
   } catch { /* ditto */ }
 }
 

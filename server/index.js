@@ -133,6 +133,7 @@ app.get('/admin/analytics', async (req, res) => {
   const key = process.env.ADMIN_KEY;
   if (!key || req.query.key !== key) {
     return res.status(404).render('404', {
+    robots: 'noindex,follow',
       title: 'Page Not Found — UNO Online',
       description: 'The page you are looking for does not exist.',
       canonical: (process.env.BASE_URL || 'https://playunofree.com') + req.path,
@@ -281,6 +282,7 @@ app.use(express.static(path.join(__dirname, '..', 'public'), {
 // ── 404 Handler (must come after all other routes) ──
 app.use((req, res) => {
   res.status(404).render('404', {
+    robots: 'noindex,follow',
     title: 'Page Not Found — UNO Online',
     description: 'The page you are looking for does not exist.',
     canonical: (process.env.BASE_URL || 'https://playunofree.com') + req.path,

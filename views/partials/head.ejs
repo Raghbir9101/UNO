@@ -6,6 +6,7 @@
   <title><%= typeof title !== 'undefined' ? title : 'Play UNO Online Free — No Download, No Sign-Up' %></title>
   <meta name="description" content="<%= typeof description !== 'undefined' ? description : 'Play UNO online free with friends or strangers in your browser. No download, no sign-up required. Create private rooms, join public games, and play with up to 20 players. Always free.' %>">
   <link rel="canonical" href="<%= typeof canonical !== 'undefined' ? canonical : 'https://playunofree.com/' %>">
+  <% if (typeof robots !== 'undefined') { %><meta name="robots" content="<%= robots %>"><% } %>
   <meta name="theme-color" content="#05070d">
   <meta name="color-scheme" content="dark">
 

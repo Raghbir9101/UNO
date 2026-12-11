@@ -648,3 +648,30 @@ pm2 logs uno-free --lines 100
 ---
 
 **Good luck with the launch! 🎮🎉**
+
+---
+
+## Auto-deploy with GitHub Actions
+
+`.github/workflows/deploy.yml` logs in to the VPS over SSH (password), runs
+`git pull` (fast-forward only) on `main`, `npm ci --omit=dev`, then
+`pm2 restart uno-free`. It runs on every push to `main` and can also be started by hand
+from the repo's **Actions** tab (Deploy to VPS -> Run workflow).
+
+Add these in GitHub: **Settings -> Secrets and variables -> Actions -> New repository secret**
+
+| Secret | Required | Example / notes |
+|--------|----------|-----------------|
+| `VPS_HOST` | yes | server IP or hostname |
+| `VPS_USER` | yes | the SSH user (the one that owns the app checkout and runs PM2) |
+| `VPS_PASSWORD` | yes | that user's SSH password |
+| `VPS_APP_PATH` | yes | absolute path of the git checkout, e.g. `/var/www/uno` |
+| `VPS_PORT` | no | defaults to 22 |
+| `VPS_HOST_FINGERPRINT` | recommended | the server's SSH host key fingerprint (command is in the workflow file) |
+
+Server prerequisites: the checkout was cloned from this repo and can `git fetch`
+without a prompt (public repo, or a deploy key), `node`/`npm`/`pm2` are on the SSH
+user's PATH for non-interactive logins, and the PM2 process is named `uno-free`.
+
+Password login is the weakest option. When convenient, switch to an SSH key
+(`key:` instead of `password:` in the workflow) and set `PasswordAuthentication no`.

@@ -1,0 +1,54 @@
+<%- include('../partials/article-top') %>
+
+<p>Most casual UNO is one round and a winner. But the official game was designed as a <em>match</em>: you play several rounds, add up points, and the first player to a target total wins. If your table keeps wanting a rematch, scoring is the thing that turns a string of unrelated rounds into a proper contest. Here is how the official scoring works, how to run it without a spreadsheet, and the variations worth trying.</p>
+
+<h2>How a round is scored</h2>
+<p>When a player plays their last card, the round ends. That player collects points from every card still left in the other players' hands. The cards are worth:</p>
+<table class="rules-table">
+  <thead><tr><th>Card</th><th>Points</th></tr></thead>
+  <tbody>
+    <tr><td>Number cards 0–9</td><td>Face value (a 7 is worth 7)</td></tr>
+    <tr><td>Draw Two</td><td>20</td></tr>
+    <tr><td>Reverse</td><td>20</td></tr>
+    <tr><td>Skip</td><td>20</td></tr>
+    <tr><td>Wild</td><td>50</td></tr>
+    <tr><td>Wild Draw Four</td><td>50</td></tr>
+  </tbody>
+</table>
+<p>Only the winner scores. Everyone else gets nothing for that round, no matter how few cards they had left. The winner's points are simply the sum of all the opponents' remaining cards added together.</p>
+
+<h2>A worked example</h2>
+<p>Four players. Ana goes out. Ben still holds a 5, a Skip and a Wild (5 + 20 + 50 = 75). Cleo holds a 9 and a Draw Two (9 + 20 = 29). Dev holds a single 3 (3). Ana scores 75 + 29 + 3 = <strong>107 points</strong> for the round. Nobody else scores.</p>
+<p>Notice what that does to strategy. A Wild Draw Four is the most powerful card in your hand, but it is also 50 points of liability if someone else goes out first. In a scored match, getting rid of your action cards early matters more than it does in a single-round game.</p>
+
+<h2>What score wins the match</h2>
+<p>The traditional target is <strong>500 points</strong>. The first player to reach or pass 500 wins. At around 100 points a round that is usually five or six rounds, which is a comfortable evening. Easy ways to adjust the length:</p>
+<ul>
+  <li><strong>Short match:</strong> play to 200 or 250 when you only have half an hour.</li>
+  <li><strong>Long match:</strong> play to 1,000 for a full game night with a big group.</li>
+  <li><strong>Fixed rounds:</strong> skip the target, play an agreed number of rounds, and highest total wins.</li>
+</ul>
+
+<h2>Keeping score without arguments</h2>
+<p>The classic mistake is adding up cards in your head at the end of a long round, and getting a different answer from the person next to you. Pick one person as scorekeeper, have everyone lay their remaining cards face up, and count together. If you would rather not do the sums yourself, our <a href="/uno-score-calculator">UNO score calculator</a> lets you enter the cards left in each hand and gives you the round total, so the only thing you need to track is the running score.</p>
+
+<h2>Variations that change the feel</h2>
+<ul>
+  <li><strong>Lowest score wins.</strong> Everyone <em>adds</em> their own leftover cards to their total each round, and the first to hit the limit loses. It rewards hands that stay light.</li>
+  <li><strong>Winner-takes-the-lot with a bonus.</strong> Some tables give a flat 25-point bonus for going out, which makes a quick win matter even when opponents hold few points.</li>
+  <li><strong>Bring your own penalty.</strong> If you play with <a href="/rules/stacking">stacking</a> on, big draw piles mean bigger hands, which in turn means bigger scores. Agree beforehand whether you want that.</li>
+</ul>
+
+<h2>Scoring when more than one person goes out</h2>
+<p>Large tables often keep playing after the first player is out, to find second and third place. That is a different goal from the official points game: you are ranking players rather than counting cards. Our online game supports this style as <em>Play for Places</em>, and the trade-offs between that and elimination are covered in <a href="/blog/play-for-places-vs-elimination">Play for Places vs Elimination</a>. If you want a points match online, you can play rounds with your usual rules and keep the totals with the calculator between rounds.</p>
+
+<h2>A quick checklist</h2>
+<ol>
+  <li>Agree the target score before the first deal.</li>
+  <li>Choose a scorekeeper and keep a running total on paper or on a phone.</li>
+  <li>After each round, count the opponents' leftover cards together.</li>
+  <li>Add them to the winner's total and check whether anyone has reached the target.</li>
+</ol>
+<p>If you are still learning which cards are worth keeping, <a href="/blog/what-uno-cards-mean">what every UNO card means</a> and <a href="/blog/how-to-win-at-uno">how to win at UNO</a> are good next reads, and when the table is ready for the next round you can <a href="/play">start a game here</a>.</p>
+
+<%- include('../partials/article-bottom') %>
