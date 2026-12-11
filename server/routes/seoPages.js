@@ -31,6 +31,7 @@ router.get('/', (req, res) => {
     title: 'Play UNO Online Free — Multiplayer UNO With Friends',
     description: 'Play UNO online free with friends or strangers — Classic, No Mercy, and custom house rules. No download, no sign-up. Private rooms, up to 20 players. 100% free forever.',
     canonical: `${base}/`,
+    extraHead: '<meta name="monetag" content="bd98b2c6250baf7ab38c84b18622984d">',
     jsonLd: [
       {
         "@context": "https://schema.org",

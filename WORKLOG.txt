@@ -565,3 +565,16 @@ FILES TOUCHED
   views/blog/play-for-places-vs-elimination.ejs
 - server/index.js, server/routes/seoPages.js
 - ADSENSE_SETUP.md, WORKLOG.txt
+
+2026-12-11 — Monetag verification meta on the homepage
+----------------------------------------------------
+
+Added the Monetag site-verification meta tag to the homepage only, via the
+existing extraHead slot in the `/` route. The shared head partial already
+prints extraHead inside <head>, so other pages are unchanged.
+
+<meta name="monetag" content="bd98b2c6250baf7ab38c84b18622984d">
+
+FILES TOUCHED
+- server/routes/seoPages.js
+- WORKLOG.txt
