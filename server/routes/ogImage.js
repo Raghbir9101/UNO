@@ -6,7 +6,13 @@
 // ──────────────────────────────────────────────────────────────────────────────
 
 const express = require('express');
-const sharp = require('sharp');
+// sharp is native code and loads lazily: if its binary is missing or built for another
+// Node/CPU, only invite-preview images degrade (static fallback) — the site still boots.
+let sharpMod;
+function getSharp() {
+  if (!sharpMod) sharpMod = require('sharp');
+  return sharpMod;
+}
 const router = express.Router();
 
 const CODE_RE = /^[A-Z0-9-]{3,12}$/;
@@ -157,7 +163,7 @@ router.get('/og/room/:code.png', async (req, res) => {
   try {
     let png = cache.get(code);
     if (!png) {
-      png = await sharp(Buffer.from(roomSvg(code))).png({ compressionLevel: 9 }).toBuffer();
+      png = await getSharp()(Buffer.from(roomSvg(code))).png({ compressionLevel: 9 }).toBuffer();
       if (cache.size >= MAX_CACHE) cache.delete(cache.keys().next().value);
       cache.set(code, png);
     }
