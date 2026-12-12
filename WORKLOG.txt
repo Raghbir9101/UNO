@@ -578,3 +578,16 @@ prints extraHead inside <head>, so other pages are unchanged.
 FILES TOUCHED
 - server/routes/seoPages.js
 - WORKLOG.txt
+
+2026-12-12 — Google Tag Manager on every page
+---------------------------------------------
+
+Added the GTM container GTM-WKJCGNPT plus the dataLayer/gtag bootstrap to the
+game shell (public/index.html, served at /play) and the shared head partial
+(views/partials/head.ejs), so content pages and the game both load the tag.
+Pushed to main. Other local work on seo-nov-2026 was left uncommitted.
+
+FILES TOUCHED
+- public/index.html
+- views/partials/head.ejs
+- WORKLOG.txt
