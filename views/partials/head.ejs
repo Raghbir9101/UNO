@@ -14,7 +14,7 @@
   <meta name="description" content="<%= typeof description !== 'undefined' ? description : 'Play UNO online free with friends or strangers in your browser. No download, no sign-up required. Create private rooms, join public games, and play with up to 20 players. Always free.' %>">
   <link rel="canonical" href="<%= typeof canonical !== 'undefined' ? canonical : 'https://playunofree.com/' %>">
   <% if (typeof robots !== 'undefined') { %><meta name="robots" content="<%= robots %>"><% } %>
-  <meta name="theme-color" content="#05070d">
+  <meta name="theme-color" content="#07060e">
   <meta name="color-scheme" content="dark">
 
   <!-- Open Graph -->
@@ -47,11 +47,11 @@
   <!-- Fonts (non-blocking: media="print" defers, onload swaps live; display=swap keeps text visible) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-  <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet"></noscript>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"></noscript>
 
   <!-- Site Styles -->
-  <link rel="stylesheet" href="/css/site.css">
+  <link rel="stylesheet" href="/css/site.css?v=2">
 
   <!-- Google AdSense: ownership-verification meta tag + loader on content pages so
        ads serve alongside the articles and guides, not only on the game SPA.
@@ -71,3 +71,8 @@
 <body>
   <!-- Skip to content (accessibility) -->
   <a href="#main-content" class="skip-link">Skip to main content</a>
+  <!-- Ambient layers (decorative): drifting aurora, film grain, cursor light, scroll progress -->
+  <div class="bg-aurora" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+  <div class="bg-grain" aria-hidden="true"></div>
+  <div class="cursor-light" aria-hidden="true"></div>
+  <div class="scroll-progress" aria-hidden="true"></div>

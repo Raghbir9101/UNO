@@ -12,29 +12,33 @@
 
 :root {
   /* Surfaces — deep space obsidian */
-  --void-950: #05070d;
-  --void-900: #0b0f1a;
-  --void-800: #131a2b;
+  --void-950: #07060e;
+  --void-900: #0d0b19;
+  --void-800: #161327;
 
   /* Text */
-  --steel-300: #8b93a8;
-  --steel-100: #e8ebf3;
+  --steel-300: #b0abc9;
+  --steel-100: #f5f3ff;
 
-  /* The four UNO colors as light sources */
-  --uno-red:    #ff3b5c;
-  --uno-yellow: #ffd23f;
-  --uno-green:  #2ee88a;
-  --uno-blue:   #3d9dff;
+  /* The four UNO colors ("Kinetic" palette, shared with site.css) */
+  --uno-red:    #ff3d5a;
+  --uno-yellow: #ffc83d;
+  --uno-green:  #1fe0a0;
+  --uno-blue:   #3d7bff;
+  --uno-violet: #9b5cff;
+  --hot-gradient: linear-gradient(100deg, #ff3d5a 0%, #ff7a3d 45%, #ffc83d 100%);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --wild-prism: conic-gradient(from 180deg, var(--uno-red), var(--uno-yellow),
                 var(--uno-green), var(--uno-blue), var(--uno-red));
 
   /* Glass material */
-  --glass-bg: rgba(11, 15, 26, 0.7);
-  --glass-border: rgba(139, 147, 168, 0.16);
-  --glass-edge: rgba(232, 235, 243, 0.07); /* top-edge highlight */
+  --glass-bg: rgba(22, 19, 39, 0.62);
+  --glass-border: rgba(176, 171, 201, 0.15);
+  --glass-edge: rgba(255, 255, 255, 0.08); /* top-edge highlight */
 
   /* Type */
-  --font-display: 'Space Grotesk', 'Inter', sans-serif;
+  --font-display: 'Bricolage Grotesque', 'Inter', sans-serif;
   --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-data: 'JetBrains Mono', 'Courier New', monospace;
   --font: var(--font-body); /* legacy alias */
@@ -49,7 +53,7 @@
   --bg-secondary: var(--void-900);
   --text-primary: var(--steel-100);
   --text-secondary: var(--steel-300);
-  --text-muted: #565e73;
+  --text-muted: #706b8d;
   --red: var(--uno-red);
   --blue: var(--uno-blue);
   --green: var(--uno-green);

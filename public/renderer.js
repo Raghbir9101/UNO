@@ -2,7 +2,7 @@ const Renderer = (() => {
   const VW = 980, VH = 600;
   let s = 1;
   const font = "'Inter', sans-serif";
-  const displayFont = "'Space Grotesk', 'Inter', sans-serif";
+  const displayFont = "'Bricolage Grotesque', 'Inter', sans-serif";
   const dataFont = "'JetBrains Mono', 'Courier New', monospace";
 
   // Reduced-motion: freeze sheens/pulses to a pleasant static state
@@ -111,7 +111,7 @@ const Renderer = (() => {
   // Active table/card-back theme from the cosmetics registry (safe fallback
   // when the shared script hasn't loaded — e.g. very old cached shells)
   const _THEME_FALLBACK = {
-    table: { base: ['#0c1220', '#070a13', '#04060b'], grid: '#8b93a8', ringRgb: '61,157,255', spotRgb: '61,157,255' },
+    table: { base: ['#151129', '#0b0918', '#05040b'], grid: '#a39ccc', ringRgb: '155,92,255', spotRgb: '91,110,255' },
     back: { top: '#1a2237', bottom: '#0c1120', ring: ['255,59,92', '255,210,63', '46,232,138', '61,157,255'], label: 'UNO', labelColor: 'rgba(232,235,243,0.9)' },
   };
   function activeTheme() {
@@ -129,6 +129,26 @@ const Renderer = (() => {
     g.addColorStop(1, TT.base[2]);
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);
+
+    // 1b. Aurora — three soft pools of UNO-colored light drifting slowly
+    //     across the table (same motion language as the site backdrop).
+    //     Cheap: three radial fills per frame; frozen when REDUCED.
+    const AUR = [
+      ['255,61,90',  0.30, 0.25, 0.13, 0.11, 0.0],
+      ['61,123,255', 0.72, 0.30, 0.11, 0.09, 2.1],
+      ['155,92,255', 0.50, 0.78, 0.09, 0.13, 4.2],
+    ];
+    const R = Math.max(W, H) * 0.42;
+    for (let i = 0; i < AUR.length; i++) {
+      const a = AUR[i];
+      const ax = W * (a[1] + Math.sin(t * a[3] + a[5]) * 0.16);
+      const ay = H * (a[2] + Math.cos(t * a[4] + a[5]) * 0.12);
+      const ag = ctx.createRadialGradient(ax, ay, 0, ax, ay, R);
+      ag.addColorStop(0, `rgba(${a[0]},0.10)`);
+      ag.addColorStop(1, `rgba(${a[0]},0)`);
+      ctx.fillStyle = ag;
+      ctx.fillRect(0, 0, W, H);
+    }
 
     // 2. Projection grid — fine static lines (the holo surface)
     ctx.save();

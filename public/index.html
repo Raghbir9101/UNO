@@ -14,7 +14,7 @@
   <meta name="description"
     content="Play UNO free online with friends — real-time multiplayer card game for 2-20 players. No download, no signup. Always free." />
   <link rel="canonical" href="https://playunofree.com/play" />
-  <meta name="theme-color" content="#05070d" />
+  <meta name="theme-color" content="#07060e" />
   <meta name="color-scheme" content="dark" />
 
   <!-- Dynamic OG tags: replaced server-side for room invite links -->
@@ -35,14 +35,15 @@
        priority without blocking first paint; onload swaps it live. Text renders
        immediately in the fallback font (display=swap) either way. -->
   <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;600;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap"
     rel="stylesheet" media="print" onload="this.media='all'" />
   <noscript>
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap"
       rel="stylesheet" />
   </noscript>
-  <link rel="stylesheet" href="style.css?v=52" />
+  <link rel="stylesheet" href="style.css?v=53" />
+  <link rel="stylesheet" href="css/kinetic-game.css?v=1" />
 
   <!-- Ownership meta only. The AdSense script is not loaded on this page:
        Google treats ads on the game UI as ads on screens without publisher
@@ -67,11 +68,11 @@
   -->
   <script defer src="/socket.io/socket.io.js"></script>
   <script defer src="shared/game-modes.js?v=4"></script>
-  <script defer src="shared/cosmetics.js?v=2"></script>
+  <script defer src="shared/cosmetics.js?v=3"></script>
   <script defer src="assets/cards.js?v=32"></script>
   <script defer src="sounds.js?v=1"></script>
   <script defer src="voice.js?v=2"></script>
-  <script defer src="renderer.js?v=46"></script>
+  <script defer src="renderer.js?v=47"></script>
   <script defer src="game.js?v=41"></script>
   <script defer src="main.js?v=56"></script>
 
@@ -97,6 +98,9 @@
       Play UNO Free needs JavaScript enabled to play. Please enable it in your browser settings and reload.
     </div>
   </noscript>
+
+  <!-- Ambient aurora behind the lobby/waiting/browse screens (the table canvas draws its own) -->
+  <div class="bg-aurora" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
 
   <!-- ── Splash: app-style boot screen (removed by main.js once connected) ── -->
   <div id="splash" aria-hidden="true">

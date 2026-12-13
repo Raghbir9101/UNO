@@ -1,0 +1,282 @@
+/* ═══════════════════════════════════════════════════════════════
+   Play UNO Free — "Kinetic" theme layer for the game SPA (/play)
+   Loaded after style.css. style.css's root tokens carry the new
+   palette and fonts; this file reshapes the menu screens and HUD to
+   match the marketing site: drifting aurora, card-tile logo, pill
+   buttons with light sweeps, spring motion on every control.
+   The table itself is drawn on canvas by renderer.js.
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── Ambient aurora (menu screens only; the canvas covers it in-game) ── */
+.bg-aurora {
+  position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
+}
+.bg-aurora span {
+  position: absolute; border-radius: 50%; filter: blur(90px); opacity: 0.26;
+  will-change: transform;
+}
+.bg-aurora span:nth-child(1) { width: 60vmax; height: 60vmax; left: -20vmax; top: -24vmax; background: var(--uno-red);    animation: kAuroraA 26s ease-in-out infinite alternate; }
+.bg-aurora span:nth-child(2) { width: 52vmax; height: 52vmax; right: -18vmax; top: -12vmax; background: var(--uno-blue);  animation: kAuroraB 30s ease-in-out infinite alternate; }
+.bg-aurora span:nth-child(3) { width: 46vmax; height: 46vmax; left: 10vmax; bottom: -30vmax; background: var(--uno-violet); animation: kAuroraC 34s ease-in-out infinite alternate; opacity: 0.2; }
+.bg-aurora span:nth-child(4) { width: 32vmax; height: 32vmax; right: 0; bottom: -12vmax; background: var(--uno-green); animation: kAuroraA 38s ease-in-out infinite alternate-reverse; opacity: 0.12; }
+@keyframes kAuroraA { to { transform: translate(18vw, 14vh) scale(1.15); } }
+@keyframes kAuroraB { to { transform: translate(-16vw, 22vh) scale(0.9); } }
+@keyframes kAuroraC { to { transform: translate(-12vw, -18vh) scale(1.2); } }
+body.in-game .bg-aurora { display: none; }
+/* style.css paints both html and body; body's own background would cover the
+   negative-z aurora, so leave the fill to html alone */
+body { background: transparent; }
+
+/* Screen transitions: rise + un-blur instead of a flat fade */
+.screen.active { animation: kScreenIn 0.6s var(--ease-out); }
+@keyframes kScreenIn {
+  from { opacity: 0; transform: translateY(18px) scale(0.985); filter: blur(6px); }
+  to   { opacity: 1; transform: none; filter: none; }
+}
+#game-screen.active { animation: kTableIn 0.7s var(--ease-out); }
+@keyframes kTableIn { from { opacity: 0; transform: scale(1.04); } to { opacity: 1; transform: none; } }
+
+/* ── Splash ── */
+#splash {
+  background:
+    radial-gradient(60% 50% at 20% 10%, rgba(255, 61, 90, 0.25), transparent 70%),
+    radial-gradient(60% 50% at 85% 20%, rgba(61, 123, 255, 0.25), transparent 70%),
+    #07060e;
+}
+.splash-card {
+  background: #fff !important; position: relative; isolation: isolate;
+  color: #fff !important; text-shadow: 2px 2px 0 rgba(0,0,0,0.2);
+  box-shadow: 0 18px 40px rgba(0,0,0,0.5) !important;
+  animation: kSplashDeal 1.6s var(--ease-spring) infinite;
+}
+.splash-card::before { content: ''; position: absolute; inset: 4px; border-radius: 9px; background: var(--c); z-index: -1; }
+.splash-card--red    { --c: var(--uno-red); }
+.splash-card--yellow { --c: var(--uno-yellow); color: #2a1d00 !important; text-shadow: none; }
+.splash-card--blue   { --c: var(--uno-blue); }
+@keyframes kSplashDeal {
+  0%, 100% { translate: 0 0; rotate: 0deg; }
+  40% { translate: 0 -14px; rotate: -6deg; }
+  60% { translate: 0 -14px; rotate: 6deg; }
+}
+.splash-fill { background: var(--hot-gradient) !important; box-shadow: 0 0 14px rgba(255, 122, 61, 0.6); }
+
+/* ── App bar ── */
+.app-bar {
+  background: rgba(13, 11, 25, 0.66);
+  border-bottom-color: rgba(255, 255, 255, 0.07);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+}
+.brand-card { transition: transform 0.45s var(--ease-spring); }
+.app-brand:hover .brand-card--red { transform: rotate(-14deg) translate(-2px, -2px); }
+.app-brand:hover .brand-card--yellow { transform: translateY(-4px); }
+.app-brand:hover .brand-card--blue { transform: rotate(14deg) translate(2px, -2px); }
+.brand-name { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.01em; }
+.btn-app-icon, .btn-app-menu, .btn-account, .progress-chip {
+  transition: transform 0.45s var(--ease-spring), background 0.2s, border-color 0.2s !important;
+}
+.btn-app-icon:hover, .btn-app-menu:hover, .btn-account:hover, .progress-chip:hover { transform: translateY(-2px) scale(1.04); }
+.btn-app-icon:active, .btn-app-menu:active, .btn-account:active, .progress-chip:active { transform: scale(0.94); }
+
+/* ── Lobby logo: three dealt cards ── */
+.uno-logo {
+  display: flex; justify-content: center; gap: 10px;
+  font-size: 54px; font-weight: 800; letter-spacing: 0; margin-bottom: 16px;
+  perspective: 600px;
+}
+.uno-logo .logo-u, .uno-logo .logo-n, .uno-logo .logo-o {
+  --c: var(--uno-red);
+  position: relative; display: grid; place-items: center;
+  width: 78px; height: 108px; border-radius: 14px;
+  background: #fff; color: #fff; text-shadow: 2px 3px 0 rgba(0,0,0,0.2);
+  box-shadow: 0 18px 36px rgba(0,0,0,0.45);
+  isolation: isolate;
+  animation: kLogoDeal 0.9s var(--ease-spring) both, kLogoBob 5s ease-in-out 1s infinite;
+}
+.uno-logo .logo-u::before, .uno-logo .logo-n::before, .uno-logo .logo-o::before {
+  content: ''; position: absolute; inset: 5px; border-radius: 10px; background: var(--c); z-index: -1;
+}
+.uno-logo .logo-u { --c: var(--uno-red);    --r: -10deg; animation-delay: 0.05s, 1s; }
+.uno-logo .logo-n { --c: var(--uno-yellow); --r: 0deg;   animation-delay: 0.15s, 1.4s; color: #2a1d00; text-shadow: none; }
+.uno-logo .logo-o { --c: var(--uno-blue);   --r: 10deg;  animation-delay: 0.25s, 1.8s; }
+.uno-logo .logo-n { translate: 0 -8px; }
+@keyframes kLogoDeal {
+  from { transform: translateY(80px) rotate(0deg) scale(0.6); opacity: 0; }
+  to   { transform: rotate(var(--r)); opacity: 1; }
+}
+@keyframes kLogoBob {
+  0%, 100% { transform: rotate(var(--r)) translateY(0); }
+  50%      { transform: rotate(calc(var(--r) * 1.4)) translateY(-6px); }
+}
+.tagline { font-size: 15px; color: var(--steel-300); }
+
+/* ── Form card: glass with a slowly orbiting light edge ── */
+.form-card {
+  position: relative; isolation: isolate;
+  background: rgba(22, 19, 39, 0.7);
+  border-color: rgba(255, 255, 255, 0.09);
+  border-radius: 28px;
+  box-shadow: 0 30px 80px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.08);
+}
+.form-card::before {
+  content: ''; position: absolute; inset: -1px; z-index: -1; border-radius: inherit; padding: 1px;
+  background: conic-gradient(from var(--k-angle, 0deg), transparent 0 70%, rgba(255, 200, 61, 0.8) 80%, rgba(255, 61, 90, 0.8) 88%, transparent 96%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: kEdgeOrbit 6s linear infinite;
+  pointer-events: none;
+}
+@property --k-angle { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@keyframes kEdgeOrbit { to { --k-angle: 360deg; } }
+
+/* Inputs */
+input[type="text"], input[type="email"], input[type="password"] {
+  background: rgba(7, 6, 14, 0.55);
+  border-radius: 14px;
+}
+input[type="text"]:focus, input[type="email"]:focus, input[type="password"]:focus {
+  border-color: rgba(255, 200, 61, 0.6);
+  box-shadow: 0 0 0 4px rgba(255, 200, 61, 0.12);
+}
+
+/* ── Buttons: pills with spring motion ── */
+.btn {
+  border-radius: 999px;
+  transition: transform 0.45s var(--ease-spring), border-color 0.2s, box-shadow 0.3s, background 0.2s;
+}
+.btn:hover:not(:disabled) { transform: translateY(-2px) scale(1.015); }
+.btn:active:not(:disabled) { transform: scale(0.97); transition-duration: 0.1s; }
+
+/* Play Now: the hot gradient hero with a light sweep */
+.btn-quick-hero {
+  position: relative; overflow: hidden; isolation: isolate;
+  border: 0; border-radius: 20px;
+  padding: 17px 20px;
+  background: var(--hot-gradient); color: #1a0a00;
+  box-shadow: 0 14px 36px rgba(255, 90, 60, 0.38), inset 0 1px 0 rgba(255,255,255,0.35);
+  transition: transform 0.45s var(--ease-spring), box-shadow 0.3s;
+}
+.btn-quick-hero::after {
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,0.55) 50%, transparent 70%);
+  transform: translateX(-120%);
+  animation: kSweep 3.4s var(--ease-out) infinite;
+}
+@keyframes kSweep { 0%, 55% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
+.btn-quick-hero:hover { transform: translateY(-3px) scale(1.02); box-shadow: 0 20px 46px rgba(255, 90, 60, 0.5), inset 0 1px 0 rgba(255,255,255,0.35); }
+.btn-quick-hero:active { transform: scale(0.97); }
+.quick-hero-main { font-family: var(--font-display); font-size: 21px; letter-spacing: -0.02em; }
+.quick-hero-sub { color: rgba(26, 10, 0, 0.7); font-weight: 600; }
+
+/* Create Room: cool gradient (no more prism ring on the primary) */
+.btn-primary { background: linear-gradient(110deg, var(--uno-blue), var(--uno-violet)); color: #fff; box-shadow: 0 12px 30px rgba(91, 100, 255, 0.35); }
+.btn-primary::before, .btn-primary::after { display: none; }
+.btn-primary:hover:not(:disabled) { box-shadow: 0 16px 40px rgba(91, 100, 255, 0.5); }
+.btn-primary:disabled { background: var(--void-800); box-shadow: none; }
+/* Play vs Bots keeps the spinning prism ring, now pill-shaped */
+#btn-play-bots::after { border-radius: 999px; background: linear-gradient(180deg, #221d3a, #161327); }
+
+.btn-secondary { background: rgba(61, 123, 255, 0.14); border-color: rgba(61, 123, 255, 0.5); color: #dbe5ff; }
+.btn-outline { background: rgba(255,255,255,0.03); border-color: rgba(255,255,255,0.12); }
+.btn-outline:hover:not(:disabled) { background: rgba(255,255,255,0.07); border-color: rgba(255,255,255,0.28); }
+
+/* Tabs: sliding feel via spring transition */
+.tab-bar { border-radius: 999px; background: rgba(7, 6, 14, 0.5); }
+.tab-btn { border-radius: 999px; transition: background 0.35s var(--ease-out), color 0.2s, box-shadow 0.35s; }
+.tab-btn--active {
+  background: rgba(255, 255, 255, 0.1); border-color: rgba(255,255,255,0.14);
+  box-shadow: 0 6px 18px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.1);
+}
+.tab-panel { animation: kPanelIn 0.45s var(--ease-out); }
+@keyframes kPanelIn { from { opacity: 0; transform: translateX(10px); } }
+
+/* Private-room switch */
+.private-toggle-row { border-radius: 18px; }
+.pill-switch input:checked + .pill-track { background: var(--hot-gradient) !important; border-color: transparent !important; }
+.pill-thumb { transition: transform 0.45s var(--ease-spring), background 0.2s !important; }
+
+.lobby-divider { color: var(--text-muted); }
+.leaderboard-link { transition: color 0.2s, transform 0.45s var(--ease-spring); display: inline-block; }
+.leaderboard-link:hover { transform: translateY(-2px); }
+
+/* Staggered entrance for the lobby card's children */
+#lobby.active .form-card > * { animation: kRise 0.7s var(--ease-out) both; }
+#lobby.active .form-card > *:nth-child(1) { animation-delay: 0.15s; }
+#lobby.active .form-card > *:nth-child(2) { animation-delay: 0.22s; }
+#lobby.active .form-card > *:nth-child(3) { animation-delay: 0.29s; }
+#lobby.active .form-card > *:nth-child(4) { animation-delay: 0.36s; }
+#lobby.active .form-card > *:nth-child(5) { animation-delay: 0.43s; }
+#lobby.active .form-card > *:nth-child(6) { animation-delay: 0.5s; }
+#lobby.active .tagline { animation: kRise 0.7s var(--ease-out) 0.35s both; }
+@keyframes kRise { from { opacity: 0; transform: translateY(16px); } }
+
+/* ── Waiting room ── */
+.room-code-display {
+  font-family: var(--font-display); font-weight: 800; letter-spacing: 0.04em; font-size: 40px;
+  background: var(--hot-gradient); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  text-shadow: none;
+  filter: drop-shadow(0 6px 24px rgba(255, 90, 60, 0.35));
+}
+.room-header h2 { font-family: var(--font-data); font-weight: 600; letter-spacing: 0.24em; }
+
+/* Room cards in Browse */
+.room-card {
+  border-radius: 20px !important;
+  transition: transform 0.45s var(--ease-spring), border-color 0.2s, background 0.2s !important;
+}
+.room-card:hover { transform: translateY(-3px) scale(1.01); border-color: rgba(255, 200, 61, 0.4) !important; }
+
+/* ── Modals: spring in from below ── */
+.modal { background: rgba(7, 6, 14, 0.72); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.modal-content {
+  background: rgba(22, 19, 39, 0.94);
+  border-color: rgba(255,255,255,0.1);
+  border-radius: 26px;
+  box-shadow: 0 40px 100px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.08);
+  animation: kModalIn 0.55s var(--ease-spring);
+}
+@keyframes kModalIn { from { opacity: 0; transform: translateY(30px) scale(0.94); } }
+
+/* ── Toasts: pills that spring down ── */
+.toast {
+  border-radius: 999px; padding: 11px 22px;
+  background: rgba(22, 19, 39, 0.85);
+  border-color: rgba(255,255,255,0.1);
+  animation: kToastIn 0.5s var(--ease-spring), toastOut 0.3s ease 2.7s forwards;
+}
+@keyframes kToastIn { from { opacity: 0; transform: translateY(-16px) scale(0.9); } }
+
+/* ── In-game HUD buttons: round glass with spring presses ── */
+.btn-fullscreen, .btn-sound, .btn-surrender, .btn-emote, .btn-card-style, .btn-manage-players,
+.btn-god-give, .btn-voice, .btn-chat {
+  border-radius: 50% !important;
+  background: rgba(22, 19, 39, 0.66) !important;
+  border-color: rgba(255,255,255,0.1) !important;
+  transition: transform 0.45s var(--ease-spring), background 0.2s, border-color 0.2s, color 0.2s !important;
+}
+.btn-fullscreen:hover, .btn-sound:hover, .btn-surrender:hover, .btn-emote:hover, .btn-card-style:hover,
+.btn-manage-players:hover, .btn-god-give:hover, .btn-voice:hover, .btn-chat:hover {
+  transform: translateY(-2px) scale(1.08);
+  background: rgba(34, 29, 58, 0.9) !important;
+  border-color: rgba(255,255,255,0.22) !important;
+}
+.btn-fullscreen:active, .btn-sound:active, .btn-surrender:active, .btn-emote:active, .btn-card-style:active,
+.btn-manage-players:active, .btn-god-give:active, .btn-voice:active, .btn-chat:active { transform: scale(0.9); }
+.btn-chat { background: linear-gradient(135deg, var(--uno-blue), var(--uno-violet)) !important; border-color: transparent !important; }
+.ping-indicator { border-radius: 999px !important; }
+
+/* ── Play-page about block ── */
+.play-about h1, .play-about h2 { font-family: var(--font-display); letter-spacing: -0.03em; }
+
+/* ── Reduced motion ── */
+@media (prefers-reduced-motion: reduce) {
+  .bg-aurora span, .form-card::before, .btn-quick-hero::after { animation: none !important; }
+  .uno-logo .logo-u, .uno-logo .logo-n, .uno-logo .logo-o { animation: none; transform: rotate(var(--r)); }
+  #lobby.active .form-card > *, #lobby.active .tagline { animation: none; }
+}
+
+/* App-bar brand tiles: flat Kinetic colors, matching the site nav */
+.brand-card--red    { background: var(--uno-red); }
+.brand-card--yellow { background: var(--uno-yellow); color: #2a1d00; }
+.brand-card--blue   { background: var(--uno-blue); }
+.brand-card { box-shadow: inset 0 -3px 0 rgba(0,0,0,0.18), 0 4px 12px rgba(0,0,0,0.35); }

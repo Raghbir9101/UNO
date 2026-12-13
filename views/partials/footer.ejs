@@ -68,6 +68,8 @@
         </div>
       </div>
 
+      <div class="footer-wordmark" aria-hidden="true">UNO</div>
+
       <div class="footer-bottom">
         <p>&copy; <%= new Date().getFullYear() %> Play UNO Free. Not affiliated with Mattel, Inc. UNO&reg; is a registered trademark of Mattel, Inc.</p>
         <p class="footer-love">Made for card game lovers everywhere.</p>
@@ -75,41 +77,7 @@
     </div>
   </footer>
 
-  <!-- Mobile nav script -->
-  <script>
-    (function() {
-      const btn = document.getElementById('nav-hamburger');
-      const menu = document.getElementById('nav-menu');
-      const nav = document.getElementById('site-nav');
-      if (btn && menu) {
-        btn.addEventListener('click', function() {
-          const open = menu.classList.toggle('nav-menu--open');
-          btn.setAttribute('aria-expanded', open);
-          btn.classList.toggle('is-active', open);
-        });
-        // Close on link click
-        menu.querySelectorAll('a').forEach(function(a) {
-          a.addEventListener('click', function() {
-            menu.classList.remove('nav-menu--open');
-            btn.setAttribute('aria-expanded', 'false');
-            btn.classList.remove('is-active');
-          });
-        });
-      }
-      // Scroll-based nav background
-      if (nav) {
-        var ticking = false;
-        window.addEventListener('scroll', function() {
-          if (!ticking) {
-            requestAnimationFrame(function() {
-              nav.classList.toggle('nav-scrolled', window.scrollY > 60);
-              ticking = false;
-            });
-            ticking = true;
-          }
-        }, { passive: true });
-      }
-    })();
-  </script>
+  <!-- Motion engine: nav, reveals, tilt, hero fan, counters (defers to reduced-motion) -->
+  <script src="/js/site-motion.js?v=1"></script>
 </body>
 </html>

@@ -100,7 +100,7 @@
     // — Table themes (arena background) —
     'table-obsidian': {
       cat: 'tableTheme', name: 'Obsidian', price: 0, default: true, rarity: 'starter',
-      table: { base: ['#0c1220', '#070a13', '#04060b'], grid: '#8b93a8', ringRgb: '61,157,255', spotRgb: '61,157,255' },
+      table: { base: ['#151129', '#0b0918', '#05040b'], grid: '#a39ccc', ringRgb: '155,92,255', spotRgb: '91,110,255' },
     },
     'table-casino': {
       cat: 'tableTheme', name: 'Casino', price: 700, rarity: 'common',
