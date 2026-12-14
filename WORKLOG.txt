@@ -928,4 +928,12 @@ FILES TOUCHED
 - Files: public/index.html, public/main.js, public/css/kinetic-game.css,
   public/sw.js
 
+2026-12-15 — Fix Rewards Earn buttons overflowing on mobile
+-----------------------------------------------------------
+- Earn hub cards (Watch / Spin / Invite) inherit .btn { width: 100% }, so
+  in a horizontal flex row the CTA stretched past the card and crushed the
+  title. earn-card-btn (and season-tier claim buttons) now use width: auto.
+- Bumped style.css ?v=56, cache uno-v77.
+- Files: public/style.css, public/index.html, public/sw.js
+
 

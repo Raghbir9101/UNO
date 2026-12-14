@@ -4766,7 +4766,7 @@ body.landscape .chat-panel {
 .season-tier-reward { font-size: 13px; font-weight: 700; }
 .season-tier-xp { font-size: 11px; color: var(--steel-300, #8b93a8); }
 .season-tier-vip { font-size: 10px; color: #bb86fc; font-weight: 800; }
-.season-tier .btn { flex: 0 0 auto; padding: 6px 14px; font-size: 12px; }
+.season-tier .btn { flex: 0 0 auto; width: auto; padding: 6px 14px; font-size: 12px; white-space: nowrap; }
 
 /* Earn hub cards */
 .earn-card {
@@ -4786,8 +4786,16 @@ body.landscape .chat-panel {
 .earn-card-icon { font-size: 26px; flex: 0 0 auto; }
 .earn-card-body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .earn-card-title { font-size: 14px; font-weight: 800; }
-.earn-card-sub { font-size: 12px; color: var(--steel-300, #8b93a8); }
-.earn-card-btn { flex: 0 0 auto; padding: 8px 18px; font-size: 13px; }
+.earn-card-sub { font-size: 12px; color: var(--steel-300, #8b93a8); overflow: hidden; text-overflow: ellipsis; }
+/* .btn defaults to width:100% — that blows these row actions out of the card */
+.earn-card-btn {
+  flex: 0 0 auto;
+  width: auto;
+  max-width: none;
+  padding: 8px 18px;
+  font-size: 13px;
+  white-space: nowrap;
+}
 .earn-card-btn:disabled { opacity: 0.45; cursor: default; }
 
 /* Wallet */
