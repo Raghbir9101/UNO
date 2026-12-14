@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   Play UNO Free — site motion engine ("Kinetic")
+   Playunofree — site motion engine ("Kinetic")
    One small dependency-free script for every marketing/content page:
    nav behaviour, scroll reveals, split-word headlines, count-ups,
    pointer tilt/spotlight, magnetic buttons, hero card fan + parallax,

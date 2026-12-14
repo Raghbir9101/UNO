@@ -2478,15 +2478,20 @@ input[type="password"]:focus {
 }
 
 /* ── Landscape / Fullscreen Mode ──────────────────────────────────────────── */
+/* Used on iPhone/iPad where the Fullscreen API isn't available. Rotates the
+   game into landscape while the phone stays in portrait. Width/height are set
+   from JS (visualViewport) via --land-w/--land-h so Safari's 100vh chrome gap
+   doesn't leave a black band; the CSS vars fall back to dvh/dvw. */
 body.landscape {
   overflow: hidden;
+  background: #000;
 }
 
 body.landscape #game-screen {
   position: fixed;
   top: 0; left: 0;
-  width: 100vh;
-  height: 100vw;
+  width: var(--land-w, 100dvh);
+  height: var(--land-h, 100dvw);
   transform: rotate(90deg) translateY(-100%);
   transform-origin: top left;
 }
@@ -2494,8 +2499,8 @@ body.landscape #game-screen {
 body.landscape #anim-overlay {
   position: fixed;
   top: 0; left: 0;
-  width: 100vh;
-  height: 100vw;
+  width: var(--land-w, 100dvh);
+  height: var(--land-h, 100dvw);
   transform: rotate(90deg) translateY(-100%);
   transform-origin: top left;
 }
@@ -4525,6 +4530,62 @@ body.landscape .btn-voice:active {
   transform: rotate(-90deg) scale(0.92);
 }
 
+/* Chat / card-style / players sit outside #game-screen — rotate them too so
+   they don't float in the black portrait gap under the game. */
+body.landscape .btn-chat {
+  bottom: auto;
+  right: auto;
+  top: 160px;
+  left: 16px;
+  transform: rotate(-90deg);
+  z-index: 800;
+}
+
+body.landscape .btn-chat:active {
+  transform: rotate(-90deg) scale(0.92);
+}
+
+body.landscape .btn-card-style {
+  bottom: auto;
+  right: auto;
+  top: 208px;
+  left: 16px;
+  transform: rotate(-90deg);
+}
+
+body.landscape .btn-card-style:active {
+  transform: rotate(-90deg) scale(0.92);
+}
+
+body.landscape .btn-manage-players {
+  bottom: auto;
+  left: auto;
+  top: 16px;
+  right: 16px;
+  transform: rotate(-90deg);
+}
+
+body.landscape .ping-indicator {
+  top: auto;
+  right: auto;
+  bottom: 16px;
+  left: 16px;
+  transform: rotate(-90deg);
+  transform-origin: left bottom;
+}
+
+body.landscape .chat-panel {
+  /* Keep the panel readable: un-rotate relative to the phone, fill width */
+  top: 12px;
+  right: 12px;
+  bottom: 12px;
+  left: 12px;
+  width: auto;
+  max-width: none;
+  transform: none;
+  z-index: 9999;
+}
+
 /* ═══════════════════════════════════════════════════════════════════════════
    ECONOMY v2 — Store (coins/VIP/season), Earn hub, Wheel, Referral, Gift,
    Wallet, Rewarded-ad overlay, and Room Chat.
@@ -4948,7 +5009,8 @@ body.landscape .btn-voice:active {
   position: fixed;
   right: calc(16px + env(safe-area-inset-right));
   bottom: calc(16px + env(safe-area-inset-bottom));
-  z-index: 61;
+  /* Above the HUD buttons (800, card-style 9999 inline), below the ad overlay */
+  z-index: 9999;
   width: 320px;
   max-width: calc(100vw - 32px);
   height: 60vh;

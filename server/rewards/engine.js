@@ -104,6 +104,45 @@ function grantXp(rec, amount, uid) {
   return levelUps;
 }
 
+// Next level that grants something, for "next unlock" teasers
+function nextUnlock(level) {
+  const next = Object.keys(config.LEVEL_UNLOCKS).map(Number).sort((a, b) => a - b).find(l => l > level);
+  return next ? { level: next, ...config.LEVEL_UNLOCKS[next] } : null;
+}
+
+// ── Daily deal ────────────────────────────────────────────────────────────────
+// Deterministic per IST day so every player (and every server) sees the same
+// item. Ends at the next IST midnight.
+
+function nextDayStart(now = Date.now()) {
+  const off = config.TZ_OFFSET_MIN * 60000;
+  return (Math.floor((now + off) / DAY_MS) + 1) * DAY_MS - off;
+}
+
+function dailyDeal(now = Date.now()) {
+  const pool = Object.keys(Cosmetics.ITEMS)
+    .filter(id => !Cosmetics.ITEMS[id].default && Cosmetics.ITEMS[id].price > 0)
+    .sort();
+  const day = dayKey(now);
+  let h = 0;
+  for (const ch of day) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const itemId = pool[h % pool.length];
+  const item = Cosmetics.getItem(itemId);
+  const pct = config.DAILY_DEAL.discountPct;
+  return {
+    itemId,
+    original: item.price,
+    price: Math.round((item.price * (100 - pct)) / 1000) * 10,
+    discountPct: pct,
+    endsAt: nextDayStart(now),
+  };
+}
+
+function priceFor(itemId) {
+  const deal = dailyDeal();
+  return deal.itemId === itemId ? deal.price : Cosmetics.getItem(itemId).price;
+}
+
 // ── Shop ──────────────────────────────────────────────────────────────────────
 
 function buyItem(uid, itemId) {
@@ -113,11 +152,12 @@ function buyItem(uid, itemId) {
 
   const rec = progressStore.getPlayer(uid);
   if (rec.inventory.includes(itemId)) return { error: 'You already own this item' };
-  if (rec.coins < item.price) {
-    return { error: `Not enough coins — you need ${item.price - rec.coins} more` };
+  const price = priceFor(itemId);
+  if (rec.coins < price) {
+    return { error: `Not enough coins — you need ${price - rec.coins} more` };
   }
 
-  recordCoins(rec, uid, -item.price, 'shop_buy', { itemId });
+  recordCoins(rec, uid, -price, 'shop_buy', { itemId, deal: price !== item.price || undefined });
   rec.inventory.push(itemId);
   progressStore.saveSoon(uid);
   return { success: true, itemId, coins: rec.coins, inventory: rec.inventory };
@@ -504,6 +544,10 @@ function giftCoins(fromUid, toCodeOrName, amount) {
   if (!target) target = progressStore.findByName(toCodeOrName);
   if (!target) return { error: 'Player not found — check their friend code' };
   if (target.uid === fromUid) return { error: 'You cannot gift yourself' };
+  const minGames = config.GIFT.minGamesPlayed || 0;
+  if ((statsStore.getPlayer(fromUid).gamesPlayed || 0) < minGames) {
+    return { error: `Play ${minGames} games before you can send gifts` };
+  }
   if ((from.coins || 0) < amount) return { error: 'Not enough coins' };
 
   const today = dayKey();
@@ -522,6 +566,19 @@ function giftCoins(fromUid, toCodeOrName, amount) {
 
 // ── Season pass / VIP track ──────────────────────────────────────────────────
 
+// The live season = the current IST calendar month
+function currentSeason(now = Date.now()) {
+  const off = config.TZ_OFFSET_MIN * 60000;
+  const d = new Date(now + off);
+  const y = d.getUTCFullYear();
+  const m = d.getUTCMonth();
+  return {
+    id: `${y}-${String(m + 1).padStart(2, '0')}`,
+    name: `${config.SEASON.names[m]} Season`,
+    endsAt: Date.UTC(y, m + 1, 1) - off,
+  };
+}
+
 function seasonTierForXp(xp) {
   let reached = 0;
   for (const t of config.SEASON.tiers) if (xp >= t.xp) reached = t.tier;
@@ -529,8 +586,9 @@ function seasonTierForXp(xp) {
 }
 
 function ensureSeason(rec) {
-  if (!rec.season || rec.season.id !== config.SEASON.id) {
-    rec.season = { id: config.SEASON.id, xp: 0, claimedTiers: [] };
+  const id = currentSeason().id;
+  if (!rec.season || rec.season.id !== id) {
+    rec.season = { id, xp: 0, claimedTiers: [] };
   }
   return rec.season;
 }
@@ -546,9 +604,7 @@ function seasonView(rec) {
   const xp = rec.season.xp;
   const vip = isVipActive(rec);
   return {
-    id: config.SEASON.id,
-    name: config.SEASON.name,
-    endsAt: config.SEASON.endsAt,
+    ...currentSeason(),
     xp,
     currentTier: seasonTierForXp(xp),
     vip,
@@ -617,6 +673,35 @@ function activateVip(uid, days, sku) {
   return { success: true, vip: vipView(rec), sku };
 }
 
+// ── Welcome bonus (first sign-in, once per progress record) ──────────────────
+
+function grantWelcomeBonus(uid) {
+  if (!uid) return 0;
+  const rec = progressStore.getPlayer(uid);
+  if (rec.welcomeBonusAt) return 0;
+  rec.welcomeBonusAt = Date.now();
+  recordCoins(rec, uid, config.WELCOME_BONUS, 'welcome', {});
+  progressStore.saveSoon(uid);
+  return config.WELCOME_BONUS;
+}
+
+// ── Guest view (signed-out lobby teasers; read-only, never creates records) ──
+
+function guestView(uid) {
+  const rec = uid ? progressStore.peek(uid) : null;
+  const level = (rec && rec.level) || 1;
+  return {
+    coins: (rec && rec.coins) || 0, // earned from matches, claimable by signing in
+    level,
+    xp: (rec && rec.xp) || 0,
+    xpToNext: config.xpToNext(level),
+    nextUnlock: nextUnlock(level),
+    welcomeBonus: config.WELCOME_BONUS,
+    firstDailyCoins: config.DAILY_LOGIN[0].coins,
+    deal: dailyDeal(),
+  };
+}
+
 // ── Progress view (everything the rewards UI needs in one call) ──────────────
 
 function getProgressView(uid) {
@@ -640,6 +725,8 @@ function getProgressView(uid) {
     level: rec.level,
     xp: rec.xp,
     xpToNext: config.xpToNext(rec.level),
+    nextUnlock: nextUnlock(rec.level),
+    deal: dailyDeal(),
     login: loginView(rec),
     daily: challengeView(rec.daily, challenges.activeDaily(rec.daily.day), 'daily'),
     weekly: challengeView(rec.weekly, challenges.activeWeekly(rec.weekly.week), 'weekly'),
@@ -672,4 +759,5 @@ module.exports = {
   claimSeasonTier, seasonView,
   getWallet,
   grantCoinPack, activateVip, isVipActive,
+  grantWelcomeBonus, guestView, dailyDeal,
 };

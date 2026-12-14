@@ -35,15 +35,16 @@
        priority without blocking first paint; onload swaps it live. Text renders
        immediately in the fallback font (display=swap) either way. -->
   <link
-    href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&family=Manrope:wght@500;600;700;800&family=Unbounded:wght@500;600;700&display=swap"
     rel="stylesheet" media="print" onload="this.media='all'" />
   <noscript>
     <link
-      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&family=Manrope:wght@500;600;700;800&family=Unbounded:wght@500;600;700&display=swap"
       rel="stylesheet" />
   </noscript>
-  <link rel="stylesheet" href="style.css?v=53" />
-  <link rel="stylesheet" href="css/kinetic-game.css?v=1" />
+  <link rel="stylesheet" href="style.css?v=55" />
+  <link rel="stylesheet" href="css/kinetic-game.css?v=9" />
+  <link rel="stylesheet" href="css/arcade-lobby.css?v=4" />
 
   <!-- Ownership meta only. The AdSense script is not loaded on this page:
        Google treats ads on the game UI as ads on screens without publisher
@@ -69,12 +70,12 @@
   <script defer src="/socket.io/socket.io.js"></script>
   <script defer src="shared/game-modes.js?v=4"></script>
   <script defer src="shared/cosmetics.js?v=3"></script>
-  <script defer src="assets/cards.js?v=32"></script>
+  <script defer src="assets/cards.js?v=36"></script>
   <script defer src="sounds.js?v=1"></script>
   <script defer src="voice.js?v=2"></script>
-  <script defer src="renderer.js?v=47"></script>
-  <script defer src="game.js?v=41"></script>
-  <script defer src="main.js?v=56"></script>
+  <script defer src="renderer.js?v=54"></script>
+  <script defer src="game.js?v=43"></script>
+  <script defer src="main.js?v=65"></script>
 
   <style>
     /* Visually hides labels for sighted users while keeping them for screen readers */
@@ -95,7 +96,7 @@
 <body>
   <noscript>
     <div style="padding:2rem;text-align:center;font-family:sans-serif;color:#fff;background:#0f0f1a;">
-      Play UNO Free needs JavaScript enabled to play. Please enable it in your browser settings and reload.
+      Playunofree needs JavaScript enabled to play. Please enable it in your browser settings and reload.
     </div>
   </noscript>
 
@@ -105,18 +106,18 @@
   <!-- ── Splash: app-style boot screen (removed by main.js once connected) ── -->
   <div id="splash" aria-hidden="true">
     <div class="splash-logo">
-      <span class="splash-card splash-card--red">U</span><span class="splash-card splash-card--yellow">N</span><span class="splash-card splash-card--blue">O</span>
+      <img class="logo-badge-splash" src="/images/logo-badge-192.webp" width="150" height="150" alt="" />
     </div>
-    <p class="splash-title">Play UNO Free</p>
+    <p class="splash-title">Playunofree</p>
     <div class="splash-bar"><div id="splash-fill" class="splash-fill"></div></div>
     <p id="splash-status" class="splash-status">Loading game assets…</p>
   </div>
 
   <!-- ── App Bar: persistent top navigation (hidden during gameplay) ── -->
   <header id="app-bar" class="app-bar">
-    <a class="app-brand" href="/" aria-label="Play UNO Free home">
-      <span class="brand-card brand-card--red">U</span><span class="brand-card brand-card--yellow">N</span><span class="brand-card brand-card--blue">O</span>
-      <span class="brand-name">Play UNO Free</span>
+    <a class="app-brand" href="/" aria-label="Playunofree home">
+      <img class="logo-badge" src="/images/logo-badge-128.webp" width="40" height="40" alt="" aria-hidden="true" />
+      <span class="brand-name">Playunofree</span>
     </a>
     <div class="app-bar-actions">
       <!-- Shop: spend earned coins on cosmetics -->
@@ -146,28 +147,52 @@
 
   <!-- ── Screen 1: Lobby ── -->
   <div id="lobby" class="screen active">
+    <!-- Drifting cards behind the lobby -->
+    <div class="arena-cards" aria-hidden="true">
+      <span class="fc fc--red">7</span><span class="fc fc--yellow">+2</span><span class="fc fc--green">⟲</span>
+      <span class="fc fc--blue">4</span><span class="fc fc--wild">+4</span><span class="fc fc--red">⊘</span>
+      <span class="fc fc--blue">9</span><span class="fc fc--green">+2</span><span class="fc fc--yellow">0</span>
+    </div>
+
+    <div class="arcade">
     <div class="lobby-container">
       <div class="logo-section">
-        <div class="uno-logo">
-          <span class="logo-u">U</span><span class="logo-n">N</span><span class="logo-o">O</span>
+        <div class="uno-logo" aria-hidden="true">
+          <img class="logo-badge-hero" src="/images/logo-badge-512.webp" width="200" height="200" alt="" fetchpriority="high" />
         </div>
-        <p class="tagline">Play with friends — anywhere, anytime</p>
+        <p class="tagline">The free multiplayer card battle — up to 20 players per table</p>
+        <p id="live-ticker" class="live-ticker" hidden>
+          <span class="live-dot"></span><b id="live-online">0</b>&nbsp;online&nbsp;·&nbsp;<b id="live-playing">0</b>&nbsp;tables in play
+        </p>
       </div>
 
       <div class="form-card">
         <div class="input-group">
-          <label for="nickname" class="input-label">Your Nickname</label>
+          <label for="nickname" class="input-label">Player Name</label>
           <input type="text" id="nickname" placeholder="Enter your nickname" maxlength="16" autocomplete="off"
             aria-label="Your nickname" />
         </div>
 
         <!-- Hero action: the zero-thought way in -->
         <button id="btn-quick-match" class="btn btn-quick-hero">
-          <span class="quick-hero-main">⚡ Play Now</span>
+          <span class="quick-hero-main">▶ Play Now</span>
           <span class="quick-hero-sub">Instant match — join an open table</span>
         </button>
 
-        <div class="lobby-divider"><span>or set up your own game</span></div>
+        <div class="mode-tiles">
+          <button id="btn-play-bots" class="btn mode-tile mode-tile--bots" type="button">
+            <span class="mode-tile-art" aria-hidden="true">🤖</span>
+            <span class="mode-tile-title">Vs Bots</span>
+            <span class="mode-tile-sub">Practice solo</span>
+          </button>
+          <button id="btn-browse" class="btn mode-tile mode-tile--browse" type="button">
+            <span class="mode-tile-art" aria-hidden="true">🌐</span>
+            <span class="mode-tile-title">Browse</span>
+            <span class="mode-tile-sub">Public tables</span>
+          </button>
+        </div>
+
+        <div class="lobby-divider"><span>play with friends</span></div>
 
         <!-- Tab switcher -->
         <div id="create-section" class="lobby-tabs">
@@ -214,16 +239,17 @@
           </div>
         </div>
 
-        <div class="secondary-actions">
-          <button id="btn-play-bots" class="btn btn-outline">
-            🤖 Play vs Bots
-          </button>
-          <button id="btn-browse" class="btn btn-outline">
-            🔍 Browse Rooms
-          </button>
-        </div>
         <a href="/leaderboard" class="leaderboard-link">🏆 View Leaderboard</a>
       </div>
+    </div>
+
+    <!-- Rewards rail: player card, daily chest, deal, spin (rendered by main.js) -->
+    <aside id="arcade-rail" class="arcade-rail" aria-label="Your rewards" hidden>
+      <div id="player-card" class="rail-card player-card"></div>
+      <div id="rail-daily" class="rail-card rail-daily"></div>
+      <div id="rail-deal" class="rail-card rail-deal"></div>
+      <div id="rail-spin" class="rail-card rail-spin"></div>
+    </aside>
     </div>
 
     <section class="play-about" id="play-about">
@@ -249,7 +275,7 @@
       <p>A turn timer keeps the table moving. If someone goes idle, auto-play makes a legal move so one disconnected phone does not freeze everyone else. Drop off Wi-Fi and your hand is still waiting when you reopen the tab.</p>
 
       <h2>What this game is</h2>
-      <p>Play UNO Free is an independent, fan-made browser game. It is not affiliated with Mattel. UNO® is a registered trademark of Mattel, Inc. We built it so a group chat can become a real table in under a minute — private rooms, public pickup games, bots for practice, and optional voice chat for seated players.</p>
+      <p>Playunofree is an independent, fan-made browser game. It is not affiliated with Mattel. UNO® is a registered trademark of Mattel, Inc. We built it so a group chat can become a real table in under a minute — private rooms, public pickup games, bots for practice, and optional voice chat for seated players.</p>
       <p>Full write-ups live on the site, not only inside the canvas: <a href="/how-to-play">how to play</a>, <a href="/rules">official-style rules</a>, <a href="/game-modes">game modes</a>, <a href="/house-rules">house rules</a>, and a <a href="/blog">strategy blog</a> we keep updating. Found a bug? <a href="/contact">Tell us</a>.</p>
     </section>
   </div>
@@ -258,8 +284,8 @@
   <div id="browse-screen" class="screen">
     <div class="lobby-container">
       <div class="logo-section">
-        <div class="uno-logo">
-          <span class="logo-u">U</span><span class="logo-n">N</span><span class="logo-o">O</span>
+        <div class="uno-logo" aria-hidden="true">
+          <img class="logo-badge-hero" src="/images/logo-badge-512.webp" width="200" height="200" alt="" fetchpriority="high" />
         </div>
         <p class="tagline">Find a room and jump in</p>
       </div>
@@ -351,7 +377,7 @@
     <button id="btn-god-fine" class="btn-god-give btn-god-fine" title="Fine a player +2 (God Mode)" aria-label="Fine a player two cards" style="display: none;">⚡</button>
     <button id="btn-god-unlock" class="btn-god-give btn-god-unlock" title="Enter God Mode" aria-label="Enter God Mode" style="display: none;">👁</button>
     <div id="emote-picker" class="emote-picker" hidden></div>
-    <button id="btn-card-style" class="btn-card-style" title="Card Style" aria-label="Change card style" style="z-index: 9999; pointer-events: auto;" onclick="document.getElementById('card-style-modal').style.display='flex'; if(typeof updateCardStyleUI === 'function') updateCardStyleUI();">🎴</button>
+    <button id="btn-card-style" class="btn-card-style" title="Appearance" aria-label="Change table design and card style" style="z-index: 9999; pointer-events: auto;" onclick="document.getElementById('card-style-modal').style.display='flex'; if(typeof updateCardStyleUI === 'function') updateCardStyleUI();">🎴</button>
     <button id="btn-sound" class="btn-sound" title="Toggle sound" aria-label="Toggle sound">🔊</button>
     <button id="btn-fullscreen" class="btn-fullscreen" title="Fullscreen / Landscape"
       aria-label="Toggle fullscreen">⛶</button>
@@ -385,14 +411,50 @@
     </div>
   </div>
 
+  <!-- New table UI prompt — shown once after a server update -->
+  <div id="new-ui-prompt-modal" class="modal" style="display: none;" role="dialog" aria-labelledby="new-ui-prompt-title" aria-modal="true">
+    <div class="modal-content new-ui-prompt-content">
+      <div class="modal-header">
+        <h3 id="new-ui-prompt-title">Try our new game UI</h3>
+      </div>
+      <p class="new-ui-prompt-desc">We redesigned the table. Pick which look you want — you can switch anytime from the 🎴 button.</p>
+      <div class="new-ui-prompt-actions">
+        <button type="button" id="btn-try-new-ui" class="btn btn-primary new-ui-prompt-btn">Try new UI</button>
+        <button type="button" id="btn-keep-old-ui" class="btn new-ui-prompt-btn new-ui-prompt-btn--old">Old UI</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Card Style Picker Modal -->
   <div id="card-style-modal" class="modal" style="display: none;">
     <div class="modal-content card-style-modal-content">
       <div class="modal-header">
-        <h3>🎴 Card Style</h3>
+        <h3>🎨 Appearance</h3>
         <button id="btn-close-card-style" class="btn-close" onclick="document.getElementById('card-style-modal').style.display='none'">✕</button>
       </div>
-      <p class="card-style-desc">Choose how your cards look. This is a local preference — only you see the change.</p>
+      <p class="card-style-desc">Local preference — only you see the change.</p>
+      <div class="appearance-label">Table design</div>
+      <div class="card-style-grid">
+        <button class="card-style-option" data-design="new" type="button">
+          <div class="card-style-preview td-preview td-preview--new">
+            <span class="td-square"></span>
+            <span class="td-card td-card--back"></span>
+            <span class="td-card td-card--face">7</span>
+          </div>
+          <span class="card-style-name">New</span>
+          <span class="card-style-sub">Turn track, next-player tag</span>
+        </button>
+        <button class="card-style-option" data-design="original" type="button">
+          <div class="card-style-preview td-preview td-preview--original">
+            <span class="td-diamond"></span>
+            <span class="td-card td-card--back"></span>
+            <span class="td-card td-card--holo"></span>
+          </div>
+          <span class="card-style-name">Original</span>
+          <span class="card-style-sub">Old default holo arena</span>
+        </button>
+      </div>
+      <div class="appearance-label">Card style</div>
       <div class="card-style-grid">
         <button class="card-style-option" data-variant="holo" type="button">
           <div class="card-style-preview card-style-preview--holo">
@@ -401,7 +463,7 @@
             </div>
           </div>
           <span class="card-style-name">Holo</span>
-          <span class="card-style-sub">Dark obsidian with emissive glow</span>
+          <span class="card-style-sub">Default dark cards with glow</span>
         </button>
         <button class="card-style-option" data-variant="classic" type="button">
           <div class="card-style-preview card-style-preview--classic">

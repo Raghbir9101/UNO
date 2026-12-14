@@ -591,3 +591,341 @@ FILES TOUCHED
 - public/index.html
 - views/partials/head.ejs
 - WORKLOG.txt
+
+2026-12-14 — Switched to the redesign branch
+--------------------------------------------
+
+Committed the pending local SEO work on seo-nov-2026 (voice chat page, site and
+view tweaks, refreshed performance export) so nothing was lost, then checked
+out the "Kinetic" redesign as local branch gracious-feynman-pjxb6m, tracking
+origin/claude/gracious-feynman-pjxb6m. The redesign branch predates some of the
+seo-nov-2026 work, so that work will need merging in later.
+
+FILES TOUCHED
+- WORKLOG.txt
+
+2026-12-14 — Fixed the wild +4 card in the homepage hero fan
+------------------------------------------------------------
+
+The four-colour oval on the hero's wild +4 card spun as a whole shape. Turned
+sideways, it was wider than the card's black panel, and the card's clipping
+failed inside the 3D-tilted fan, so the oval spilled onto the neighbouring
+card. The oval now stays fixed at the same 28-degree tilt as the other cards,
+and only its colours rotate (animated conic-gradient angle via @property).
+Checked in the browser: the oval stays inside the card.
+
+FILES TOUCHED
+- public/css/site.css
+- WORKLOG.txt
+
+2026-12-14 — Fixed the giant "UNO" wordmark in the footer
+---------------------------------------------------------
+
+The outlined footer wordmark used line-height 0.8 and a negative bottom margin,
+which pulled the copyright divider up through the bottom of the letters. It now
+uses line-height 1 with a 24px gap above the divider. Lightened its dark fill
+(92% to 78%) and slightly brightened the outline so the red-yellow-green-blue
+gradient shows through instead of reading as murky teal. Applies to every page,
+since the footer partial is shared.
+
+FILES TOUCHED
+- public/css/site.css
+- WORKLOG.txt
+
+2026-12-14 — Footer wordmark now says "Playunofree" instead of "UNO"
+--------------------------------------------------------------------
+
+We don't hold rights to the UNO name, so the giant footer wordmark now shows
+our brand, "Playunofree". Resized it for the longer word (fits the footer at
+all widths), loosened the letter-spacing so letters no longer overlap, gave
+the line room for the "y" descender, and dropped the outline stroke, which
+showed the font's internal seams at this size.
+
+Also bumped the stylesheet link to site.css?v=3. The service worker caches any
+?v= asset forever (cache-first), so without the bump returning visitors would
+never receive CSS changes.
+
+FILES TOUCHED
+- views/partials/footer.ejs
+- views/partials/head.ejs
+- public/css/site.css
+- WORKLOG.txt
+
+2026-12-14 — Brand name changed from "Play UNO Free" to "Playunofree"
+---------------------------------------------------------------------
+
+Replaced 83 uses of the brand name "Play UNO Free" with "Playunofree" across
+28 files: page titles and meta descriptions, og:site_name and default social
+titles, structured data (site name, FAQ answers, blog, app name), nav/footer
+aria-labels, the copyright line, About/Blog/What's New headings, article
+bylines and author box, the game's title, splash screen and header brand, the
+win-share message, the PWA manifest name, the password-reset email, the UPI
+payee-name fallback, package.json and file header comments.
+
+Deliberately unchanged, because they describe playing the game rather than
+naming the brand: "Play UNO Free" / "Play UNO Free Now" CTA buttons, the /play
+heading "Play UNO Free in Your Browser", the guide title "How to Play UNO Free
+Online", "Play UNO free online..." descriptions, and the Mattel trademark notice.
+
+Bumped main.js to ?v=57 and the service worker cache to uno-v63 so returning
+players get the new game text and manifest. Smoke-tested /, /about, /faq, /blog,
+/contact, /leaderboard, /play and /whats-new: all return 200 with the new name.
+
+FILES TOUCHED
+- package.json, public/manifest.json, public/index.html, public/main.js,
+  public/sw.js, public/css/site.css, public/css/kinetic-game.css,
+  public/js/site-motion.js
+- server/index.js, server/mailer.js, server/routes/seoPages.js
+- views/homepage.ejs, about.ejs, blog.ejs, contact.ejs, leaderboard.ejs,
+  multiplayer.ejs, 20-player-uno.ejs, uno-no-mercy.ejs, uno-unblocked.ejs,
+  whats-new.ejs, blog/hosting-uno-for-a-classroom.ejs,
+  blog/why-online-uno-games-stall.ejs
+- views/partials/head.ejs, nav.ejs, footer.ejs, article-top.ejs,
+  article-bottom.ejs
+- WORKLOG.txt
+
+2026-12-14 — Removed "UNO" letters from all logos; reviewed proposed logo
+-------------------------------------------------------------------------
+
+The site and game logos spelled U-N-O on three coloured tiles. They are now
+three blank fanned cards (red, yellow, blue), each with a white tilted oval,
+followed by the name "Playunofree" in white. Updated in four places: site nav,
+site footer, game app bar, and the large lobby/browse-rooms logo in /play.
+Hover and deal animations are unchanged. Bumped site.css to ?v=4 and
+kinetic-game.css to ?v=2 so cached copies refresh.
+
+Reviewed the proposed "Play UNO Free" badge logo (1024x1024 JPG) and advised
+against using it: its centrepiece is yellow "UNO" lettering on a red oval with
+a black outline, which closely mimics Mattel's trademarked UNO logo. As a
+favicon it is unreadable at 16px, and at 32px only the "UNO" part is legible.
+It also has a solid black background (no transparency). The current favicon
+(a dark card with a "7") contains no UNO branding and was kept.
+
+Dev note: the server caches public/index.html in memory at startup, and
+nodemon can miss file changes in this OneDrive folder, so /play edits may need
+a dev-server restart to appear locally. Production deploys restart anyway.
+
+FILES TOUCHED
+- views/partials/nav.ejs, views/partials/footer.ejs, views/partials/head.ejs
+- public/index.html, public/css/site.css, public/css/kinetic-game.css
+- WORKLOG.txt
+
+
+2026-12-14 — Game-style lobby redesign; rewards & store now account-only
+-------------------------------------------------------------------------
+
+LOBBY REDESIGN (/play)
+- New "arcade" look: felt-table glow, drifting UNO cards in the background,
+  Lilita One display font, a chunky 3D "PLAY NOW" button with a glow pulse,
+  and colourful game-mode tiles for "Vs Bots" and "Browse".
+- Live ticker under the logo: players online + tables in play (new
+  GET /api/live, refreshed every 20s).
+- New rewards rail (right column on desktop, below the play card on phones):
+  player card (avatar, level ring, XP bar, coins, next level unlock), daily
+  reward chest with 7-day streak bar, Today's Deal, and Lucky Spin.
+- All existing element IDs kept, so room create/join/invite flows are unchanged.
+
+REWARDS & STORE ARE NOW FOR SIGNED-IN PLAYERS ONLY
+- Server: every /api/progress route except /meta and the new read-only
+  /guest now requires a valid login token, and uses the account's uid —
+  the uid in the request body is ignored (previously anyone could claim or
+  spend coins for any uid).
+- Client: for guests the coin/level chip is hidden; the store, rewards,
+  daily chest, deal and spin show locked versions that open a sign-up
+  prompt. Guests still bank coins from matches ("unclaimed coins") which
+  merge into the account on sign-up; the post-game panel nudges them to claim.
+- Friend-invite (?ref=) codes are held until the player signs in, then
+  redeemed automatically.
+
+NEW REASONS TO EARN & SPEND COINS
+- Welcome bonus: +300 coins the first time an account signs in (once per
+  progress record).
+- Today's Deal: one cosmetic per day at 40% off (same item for everyone,
+  resets at midnight IST), with a live countdown; also highlighted first in
+  the store grid with a strike-through price. Server charges the deal price.
+- "Earn X more coins" button when a player can't afford the deal, which
+  opens the Earn tab instead of a dead-end error.
+- Anti-abuse: gifting now requires 5 games played, so throwaway accounts
+  can't just forward their welcome bonus.
+
+BUG FIXES
+- Season pass had expired on 1 Dec 2026 (hardcoded end date). Seasons now
+  roll over automatically every calendar month (e.g. "Royal Winter Season").
+- The coin/level chip never hid (CSS display overrode the hidden attribute).
+- "Watch an ad" played the full ad even during the 60s cooldown or after the
+  daily cap, then paid nothing. It now checks first and says how long to wait.
+- Daily-login calendar showed days 1-6 as unclaimed after claiming day 7.
+- Coin Packs / VIP store tabs showed "not enabled" messages; they are now
+  hidden until Razorpay keys are configured.
+
+FILES TOUCHED
+- server/routes/progress.js, server/routes/auth.js, server/index.js
+- server/rewards/config.js, server/rewards/engine.js
+- public/index.html, public/main.js, public/sw.js
+- public/css/arcade-lobby.css (new)
+- WORKLOG.txt
+
+
+2026-12-14 — Replaced the three-card logo with the "Play UNO Free" badge
+-------------------------------------------------------------------------
+
+The blank fanned-cards logo is now the round "Play UNO Free" badge everywhere:
+site nav, site footer, game app bar, lobby + browse-rooms hero, and the
+loading splash. The "Playunofree" text stays next to the small nav badges.
+
+- Cut the badge out of its black JPG background (kept the dark inner disc)
+  and exported transparent web versions: public/images/logo-badge-{128,192,512}
+  as .webp (used) and .png (fallback copies).
+- Hero badge: 200px (160px on phones) with a deal-in animation and gentle
+  float; small badges wiggle on hover. Respects reduced-motion.
+- Favicon / app icons unchanged (the badge is unreadable at 16-32px).
+- Bumped site.css ?v=5, arcade-lobby.css ?v=3, service worker cache uno-v65.
+
+FILES TOUCHED
+- views/partials/nav.ejs, views/partials/footer.ejs, public/index.html
+- public/css/site.css, public/css/arcade-lobby.css, public/sw.js
+- public/images/logo-badge-* (new)
+- WORKLOG.txt
+
+2026-12-14 — New game table design from the New_UI mockups (old design kept)
+---------------------------------------------------------------------------
+
+Built the in-game table from the mockups in New_UI/ ("Your layout, 4 players"
+and "20 players"). It sits alongside the existing table: the in-game 🎴
+button opens "Appearance", where players pick Table design New or Original.
+The choice is saved per device; New is the default. An earlier "Tabletop"
+experiment (and its "Bold" card style) was removed.
+
+WHAT THE NEW DESIGN LOOKS LIKE
+- Dark dot-grid background with a faint table ellipse.
+- Turn track: a rail runs up the left side, across the top and down the
+  right side behind the seats. Chevrons between neighbours show the
+  direction of play; the stretch from whoever is playing to the next player
+  is gold.
+- Seats: a fan of card backs, a white card-count badge (red "UNO" pill at
+  one card) and a name chip with seat number and colour dot. The current
+  player's chip turns gold; the next player gets a white ring and a "NEXT"
+  tag. Up to 6 opponents use large seats, bigger tables use compact seats
+  (tested with 20 players).
+- Centre: deck with stacked ghosts, tilted discard with a glow in the
+  active colour, "79 left" chip, direction arrow, ring timer, and four
+  diamond buttons (Special Mode, UNO!, current colour, pass/draw/direction).
+  "YOUR TURN" pill on your turn.
+- Flat card faces (red/yellow/green/blue, Unbounded numerals) and a dark
+  card back with a four-colour diamond emblem. Hand fans in an arc; playable
+  cards lift with a white ring, others dim.
+- Restyled colour picker and winner card. HUD buttons become rounded
+  squares with line icons (sound/voice/fullscreen icons follow their state).
+- Bought cosmetics still apply: table, card-back and card-colour themes
+  replace the mockup colours; the Classic UNO card style still works.
+
+HOW IT'S BUILT
+- renderer.js: original drawing code untouched; new n* functions draw the
+  mockup layout and the public Renderer API picks one set based on
+  Renderer.getDesign(). Fly animations use the same layout helpers.
+- game.js: click hit-testing understands rotated rects, so the fanned hand
+  cards are clickable exactly where they're drawn.
+- main.js: Appearance modal handlers (New / Original), sound button gets an
+  is-muted class for its icon.
+- index.html: Manrope + Unbounded fonts, Appearance modal options.
+- Verified in a live bot game: 4-player table, 20-player layout, playing a
+  card by clicking, win screen + Play again, and switching to Original and
+  back.
+- Bumped cards.js ?v=34, renderer.js ?v=51, game.js ?v=42, main.js ?v=60,
+  kinetic-game.css ?v=5, service worker cache uno-v68.
+
+FILES TOUCHED
+- public/renderer.js, public/game.js, public/main.js
+- public/index.html, public/css/kinetic-game.css, public/sw.js
+- WORKLOG.txt
+
+2026-12-14 — New design: subtler playable-card indicator
+---------------------------------------------------------
+- Playable hand cards now lift only slightly (8 instead of 26 design units)
+  and use the same shadow as other cards, so the hand fan keeps its shape.
+  The white ring (and dimming of unplayable cards) shows what's playable.
+- Bumped renderer.js ?v=52, service worker cache uno-v69.
+- Files: public/renderer.js, public/index.html, public/sw.js
+
+2026-12-14 — Card styles selectable on either table + centered HUD icons
+-------------------------------------------------------------------------
+- Appearance > Card style now has three options that work on both table
+  designs: Flat (the new solid cards, default for new players), Holo (the
+  old default glowing cards) and Classic UNO. Previously the card look was
+  tied to the table design.
+- Fixed the new-design HUD buttons (chat, voice, card style, sound,
+  fullscreen, emote, leave, players): the line icons now sit exactly in the
+  middle of each button.
+- Bumped cards.js ?v=35, renderer.js ?v=53, main.js ?v=61,
+  kinetic-game.css ?v=6, service worker cache uno-v70.
+- Files: public/assets/cards.js, public/renderer.js, public/main.js,
+  public/index.html, public/css/kinetic-game.css, public/sw.js
+
+2026-12-14 — New design: chat button matches the other HUD buttons
+-------------------------------------------------------------------
+- The chat button was 46px while the rest of the HUD column is 40px; it is
+  now 40×40 and aligned with them on the new table design.
+- Bumped kinetic-game.css ?v=7, service worker cache uno-v71.
+- Files: public/css/kinetic-game.css, public/index.html, public/sw.js
+
+2026-12-14 — Fix: HUD buttons showing on top of the open chat panel
+--------------------------------------------------------------------
+- On small screens the voice / card style / sound buttons were drawn over
+  the Room Chat panel. The chat panel now stacks above the HUD buttons
+  (still below the rewarded-ad overlay), in both table designs.
+- Bumped style.css ?v=54, service worker cache uno-v72.
+- Files: public/style.css, public/index.html, public/sw.js
+
+2026-12-14 — Fix: missing gap above "Room Code" on invite links
+----------------------------------------------------------------
+- Opening an invite link hides the "play with friends" divider and the
+  Create/Join tabs, which left the Room Code field jammed against the
+  Vs Bots / Browse tiles. That view now adds a 24px gap above Room Code.
+  The normal lobby is unchanged.
+- Bumped arcade-lobby.css ?v=4, main.js ?v=62, service worker cache uno-v73.
+- Files: public/main.js, public/css/arcade-lobby.css, public/index.html,
+  public/sw.js
+
+2026-12-14 — Removed Flat card style
+------------------------------------
+- Flat is gone from Appearance. Card style is Holo (default) or Classic UNO
+  again, on both table designs. Anyone who still had Flat saved is treated
+  as Holo. The New table now draws Holo/Classic cards instead of solid faces.
+- Bumped cards.js ?v=36, renderer.js ?v=54, main.js ?v=63,
+  kinetic-game.css ?v=8, service worker cache uno-v74.
+- Files: public/assets/cards.js, public/renderer.js, public/main.js,
+  public/index.html, public/css/kinetic-game.css, public/sw.js
+
+2026-12-14 — Restored old page titles ("Play UNO Free")
+-------------------------------------------------------
+- Reverted browser/SEO page titles that had been renamed to "Playunofree"
+  back to "Play UNO Free" (FAQ, blog, about, contact, legal pages, play
+  page, leaderboard, password pages, og/twitter fallbacks, PWA name).
+- Body copy that still says Playunofree was left alone; only titles /
+  title-related meta were restored.
+- Files: server/routes/seoPages.js, server/index.js, views/partials/head.ejs,
+  public/index.html, public/manifest.json
+
+2026-12-14 — Fix iPhone fullscreen / landscape fallback
+-------------------------------------------------------
+- On iPhone, Fullscreen isn't available, so the button uses a CSS 90°
+  rotate. The canvas was still sized for portrait, which left a black
+  band and put chat outside the game. Landscape mode now sizes from
+  visualViewport, swaps the canvas to landscape, and rotates the chat /
+  card-style / players / ping controls with the table. iOS skips the
+  native Fullscreen API and goes straight to that fallback.
+- Bumped game.js ?v=43, main.js ?v=64, style.css ?v=55, cache uno-v75.
+- Files: public/game.js, public/main.js, public/style.css, public/index.html,
+  public/sw.js
+
+2026-12-14 — New UI choice popup for every player after update
+--------------------------------------------------------------
+- When a game starts, players who haven't seen this update get a modal:
+  "Try our new game UI" with Try new UI / Old UI. Choice is saved (same
+  as Appearance) and the prompt is marked seen for UI_PROMPT_VERSION.
+  Bump that constant in main.js on a future update to show it again.
+- Bumped main.js ?v=65, kinetic-game.css ?v=9, cache uno-v76.
+- Files: public/index.html, public/main.js, public/css/kinetic-game.css,
+  public/sw.js
+
+

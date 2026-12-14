@@ -127,8 +127,19 @@ const Game = (() => {
   }
 
   function resizeCanvas() {
-    const vpW = window.innerWidth;
-    const vpH = window.innerHeight;
+    // Prefer visualViewport on iOS Safari — 100vh/innerHeight can include
+    // chrome the user can't see, which leaves a black gap in landscape mode.
+    const vv = window.visualViewport;
+    let vpW = vv && vv.width ? vv.width : window.innerWidth;
+    let vpH = vv && vv.height ? vv.height : window.innerHeight;
+
+    // The CSS landscape fallback rotates #game-screen 90°, so the canvas must
+    // fill the rotated box (phone height × phone width), not the portrait viewport.
+    if (typeof document !== 'undefined' && document.body.classList.contains('landscape')) {
+      const swapped = vpW;
+      vpW = vpH;
+      vpH = swapped;
+    }
 
     // Cap the backing-store resolution at 2× CSS pixels. Modern phones report
     // devicePixelRatio 3–3.5, which makes the canvas ~2.25× larger (in pixels)
@@ -238,7 +249,16 @@ const Game = (() => {
     const r = canvas.getBoundingClientRect();
     return { x: (e.clientX - r.left) * (canvas.width / r.width), y: (e.clientY - r.top) * (canvas.height / r.height) };
   }
-  function hit(px, py, r) { return r && px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h; }
+  function hit(px, py, r) {
+    if (!r) return false;
+    if (r.rot) {
+      // Rects with `rot` are drawn rotated about (px, py); un-rotate the point
+      const c = Math.cos(-r.rot), s = Math.sin(-r.rot), dx = px - r.px, dy = py - r.py;
+      px = r.px + dx * c - dy * s;
+      py = r.py + dx * s + dy * c;
+    }
+    return px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h;
+  }
 
   function onDown(e) {
     e.preventDefault();

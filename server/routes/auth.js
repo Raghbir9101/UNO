@@ -16,6 +16,7 @@ const statsStore = require('../statsStore');
 const cloudSync = require('../cloudSync');
 const mailer = require('../mailer');
 const { AVATAR_EMOJIS, sanitizePicture } = require('../avatars');
+const rewardsEngine = require('../rewards/engine');
 
 const JWT_SECRET = process.env.JWT_SECRET;
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
@@ -85,18 +86,23 @@ function linkUid(user, clientUid) {
 //  2. merge — if the device was playing anonymously under a different uid,
 //     fold those coins/XP/stats into the account (once; the anonymous
 //     record is deleted afterwards).
-//  3. markDirty — mirror the up-to-date record back to MongoDB.
+//  3. welcome bonus — one-time coin grant on the account's first sign-in.
+//  4. markDirty — mirror the up-to-date record back to MongoDB.
+// Returns the welcome bonus granted this time (0 if already received).
 async function syncAccountProgress(user, clientUid) {
-  if (!user.uid) return;
+  if (!user.uid) return 0;
+  let welcomeBonus = 0;
   try {
     await cloudSync.hydrate(user.uid);
     if (clientUid && UID_RE.test(clientUid) && clientUid !== user.uid) {
       cloudSync.mergeLocalInto(clientUid, user.uid);
     }
+    welcomeBonus = rewardsEngine.grantWelcomeBonus(user.uid);
     cloudSync.markDirty(user.uid);
   } catch (err) {
     console.error('[auth] progress sync failed:', err.message); // never blocks login
   }
+  return welcomeBonus;
 }
 
 // ── Config for the client (which providers are available) ──
@@ -127,9 +133,9 @@ router.post('/register', requireDb, async (req, res) => {
     const user = new User({ email, username: name, password: hashed, lastLoginAt: new Date() });
     linkUid(user, uid);
     await user.save();
-    await syncAccountProgress(user, uid);
+    const welcomeBonus = await syncAccountProgress(user, uid);
 
-    res.status(201).json({ success: true, token: issueToken(user), user: publicUser(user) });
+    res.status(201).json({ success: true, token: issueToken(user), user: publicUser(user), welcomeBonus });
   } catch (error) {
     if (error.code === 11000) {
       // Unique-index race (username or email landed between check and save)
@@ -155,9 +161,9 @@ router.post('/login', requireDb, async (req, res) => {
     linkUid(user, uid);
     user.lastLoginAt = new Date();
     await user.save();
-    await syncAccountProgress(user, uid);
+    const welcomeBonus = await syncAccountProgress(user, uid);
 
-    res.json({ success: true, token: issueToken(user), user: publicUser(user) });
+    res.json({ success: true, token: issueToken(user), user: publicUser(user), welcomeBonus });
   } catch (error) {
     console.error('[auth] login failed:', error.message);
     res.status(500).json({ error: 'Server error during login' });
@@ -214,9 +220,9 @@ router.post('/google', requireDb, async (req, res) => {
     linkUid(user, uid);
     user.lastLoginAt = new Date();
     await user.save();
-    await syncAccountProgress(user, uid);
+    const welcomeBonus = await syncAccountProgress(user, uid);
 
-    res.json({ success: true, token: issueToken(user), user: publicUser(user) });
+    res.json({ success: true, token: issueToken(user), user: publicUser(user), welcomeBonus });
   } catch (error) {
     console.error('[auth] google failed:', error.message);
     res.status(500).json({ error: 'Server error during Google sign-in' });

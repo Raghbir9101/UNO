@@ -68,7 +68,7 @@ router.get('/', (req, res) => {
         "mainEntity": [
           { "@type": "Question", "name": "How many players can play UNO online?", "acceptedAnswer": { "@type": "Answer", "text": "Up to 20 players can play in a single room." } },
           { "@type": "Question", "name": "Do I need to download anything?", "acceptedAnswer": { "@type": "Answer", "text": "No. The game runs entirely in your web browser." } },
-          { "@type": "Question", "name": "Is Play UNO Free really free?", "acceptedAnswer": { "@type": "Answer", "text": "Yes, 100% free forever. No signup, no credit card, no hidden costs." } },
+          { "@type": "Question", "name": "Is Playunofree really free?", "acceptedAnswer": { "@type": "Answer", "text": "Yes, 100% free forever. No signup, no credit card, no hidden costs." } },
           { "@type": "Question", "name": "Can I play on my phone?", "acceptedAnswer": { "@type": "Answer", "text": "Yes! Full touch support on iOS and Android." } },
         ]
       }
@@ -110,7 +110,7 @@ router.get('/how-to-play', (req, res) => {
 // Answers may contain HTML links (rendered on-page, stripped for JSON-LD).
 const FAQS = [
   { q: 'How many players can play UNO online?', a: 'Up to 20 players can play in a single room. This makes it perfect for large groups, parties, and classrooms. Games with 11+ players automatically use two decks.' },
-  { q: 'Is Play UNO Free really free?', a: 'Yes, 100% free forever! There is no signup, no credit card, no paywalls, and nothing is ever locked behind a purchase. A few unobtrusive ads keep the servers running — the game itself stays completely free.' },
+  { q: 'Is Playunofree really free?', a: 'Yes, 100% free forever! There is no signup, no credit card, no paywalls, and nothing is ever locked behind a purchase. A few unobtrusive ads keep the servers running — the game itself stays completely free.' },
   { q: 'Do I need to download anything?', a: 'No. The game runs entirely in your web browser. It works on Chrome, Firefox, Safari, Edge, and most modern browsers.' },
   { q: 'Can I play on my phone?', a: 'Yes! The game has full touch support on both iOS and Android. The interface adapts automatically to your screen size.' },
   { q: 'Can I play on a tablet or iPad?', a: 'Absolutely. Tablets provide a great UNO experience with more screen space for cards and player information.' },
@@ -277,8 +277,8 @@ router.get('/20-player-uno', (req, res) => {
       {
         "@context": "https://schema.org", "@type": "FAQPage",
         "mainEntity": [
-          { "@type": "Question", "name": "How many players can play UNO?", "acceptedAnswer": { "@type": "Answer", "text": "The physical UNO box supports 2 to 10 players, and most online versions cap you at 4. Play UNO Free supports up to 20 players in a single real-time room." } },
-          { "@type": "Question", "name": "Can you play UNO with more than 4 players online?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. While most online UNO games stop at 4 players, Play UNO Free lets up to 20 people share one live table, with the layout reshaping itself as more players join." } },
+          { "@type": "Question", "name": "How many players can play UNO?", "acceptedAnswer": { "@type": "Answer", "text": "The physical UNO box supports 2 to 10 players, and most online versions cap you at 4. Playunofree supports up to 20 players in a single real-time room." } },
+          { "@type": "Question", "name": "Can you play UNO with more than 4 players online?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. While most online UNO games stop at 4 players, Playunofree lets up to 20 people share one live table, with the layout reshaping itself as more players join." } },
           { "@type": "Question", "name": "How do I create a 20-player UNO game?", "acceptedAnswer": { "@type": "Answer", "text": "Open the game, enter a nickname and create a room, then share the room code or invite link with up to 19 other people. When everyone has joined, the host starts the game." } },
           { "@type": "Question", "name": "How does the deck work with so many players?", "acceptedAnswer": { "@type": "Answer", "text": "Games of 11 or more players automatically use a double deck of 220 cards, and the engine reshuffles the discard pile so the draw pile never runs dry mid-game." } },
         ]

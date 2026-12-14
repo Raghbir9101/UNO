@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   Play UNO Free — "Kinetic" theme layer for the game SPA (/play)
+   Playunofree — "Kinetic" theme layer for the game SPA (/play)
    Loaded after style.css. style.css's root tokens carry the new
    palette and fonts; this file reshapes the menu screens and HUD to
    match the marketing site: drifting aurora, card-tile logo, pill
@@ -100,6 +100,11 @@ body { background: transparent; }
 .uno-logo .logo-n { --c: var(--uno-yellow); --r: 0deg;   animation-delay: 0.15s, 1.4s; color: #2a1d00; text-shadow: none; }
 .uno-logo .logo-o { --c: var(--uno-blue);   --r: 10deg;  animation-delay: 0.25s, 1.8s; }
 .uno-logo .logo-n { translate: 0 -8px; }
+.uno-logo .logo-u::after, .uno-logo .logo-n::after, .uno-logo .logo-o::after,
+.app-brand .brand-card::after {
+  content: ''; width: 48%; height: 64%; border-radius: 50%;
+  background: rgba(255,255,255,0.92); transform: rotate(28deg);
+}
 @keyframes kLogoDeal {
   from { transform: translateY(80px) rotate(0deg) scale(0.6); opacity: 0; }
   to   { transform: rotate(var(--r)); opacity: 1; }
@@ -280,3 +285,107 @@ input[type="text"]:focus, input[type="email"]:focus, input[type="password"]:focu
 .brand-card--yellow { background: var(--uno-yellow); color: #2a1d00; }
 .brand-card--blue   { background: var(--uno-blue); }
 .brand-card { box-shadow: inset 0 -3px 0 rgba(0,0,0,0.18), 0 4px 12px rgba(0,0,0,0.35); }
+
+/* ── Appearance modal: table design previews ── */
+.appearance-label {
+  font-family: var(--font-data); font-size: 10.5px; font-weight: 600;
+  letter-spacing: 0.18em; text-transform: uppercase; color: var(--text-muted, rgba(232,235,243,0.5));
+  margin: 14px 2px 8px;
+}
+/* ── New UI prompt (post-update popup) ── */
+.new-ui-prompt-content { max-width: 400px; text-align: center; }
+.new-ui-prompt-desc {
+  margin: 0 0 20px; color: var(--text-muted, rgba(232,235,243,0.7));
+  font-size: 14px; line-height: 1.45;
+}
+.new-ui-prompt-actions { display: flex; flex-direction: column; gap: 10px; }
+.new-ui-prompt-btn { width: 100%; justify-content: center; min-height: 48px; font-weight: 700; }
+.new-ui-prompt-btn--old {
+  background: rgba(20, 26, 41, 0.9) !important;
+  border: 1px solid rgba(255,255,255,0.14) !important;
+  color: #e8ecf4 !important;
+  box-shadow: none !important;
+}
+.new-ui-prompt-btn--old:hover {
+  background: rgba(30, 38, 58, 0.95) !important;
+  border-color: rgba(255,255,255,0.22) !important;
+}
+
+.td-preview { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.td-preview--new {
+  background: radial-gradient(circle, rgba(255,255,255,0.06) 1px, transparent 1.2px) 0 0 / 10px 10px,
+              radial-gradient(circle at 50% 45%, #151c2e, #0b0f1a 72%);
+}
+.td-preview--original { background: radial-gradient(circle at 50% 45%, #1b1633, #07060e); }
+.td-square {
+  position: absolute; width: 58px; height: 58px; transform: rotate(45deg); border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.09);
+}
+.td-diamond {
+  position: absolute; width: 64px; height: 64px; transform: rotate(45deg); border-radius: 10px;
+  border: 1.5px solid rgba(139,147,168,0.25); background: rgba(19,26,43,0.4);
+}
+.td-card { position: relative; width: 26px; height: 38px; border-radius: 4px; }
+.td-preview--new .td-card--back {
+  background: conic-gradient(from 45deg at 50% 50%, #d1343d 0 25%, #ffc53d 0 50%, #2f9e63 0 75%, #3358d4 0) center / 11px 11px no-repeat, #161c2c;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12);
+}
+.td-card--face {
+  background: #3358d4; color: #fff; display: grid; place-items: center;
+  font: 700 15px 'Unbounded', var(--font-display), sans-serif;
+  box-shadow: inset 0 0 0 2px #3358d4, inset 0 0 0 3px rgba(255,255,255,0.4), 0 0 0 1.5px rgba(255,197,61,0.55);
+  transform: rotate(-4deg);
+}
+.td-preview--original .td-card--back { background: linear-gradient(#1a2237, #0c1120); border: 1px solid rgba(255,210,63,0.5); }
+.td-card--holo { background: linear-gradient(#1a2237, #0a0e1c); border: 1px solid rgba(61,157,255,0.6); box-shadow: 0 0 8px rgba(61,157,255,0.3); }
+
+/* ── New table design: HUD buttons as rounded squares with line icons ── */
+body.ui-new.in-game :is(.btn-fullscreen, .btn-sound, .btn-surrender, .btn-emote, .btn-card-style,
+  .btn-manage-players, .btn-god-give, .btn-voice, .btn-chat) {
+  border-radius: 12px !important;
+  background: #141a29 !important;
+  border: 1px solid rgba(255,255,255,0.1) !important;
+  color: #c9d1e0 !important;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.35) !important;
+  backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+}
+body.ui-new.in-game :is(.btn-fullscreen, .btn-sound, .btn-surrender, .btn-emote, .btn-card-style,
+  .btn-manage-players, .btn-god-give, .btn-voice, .btn-chat):hover {
+  background: #1b2236 !important; border-color: rgba(255,255,255,0.2) !important; color: #fff !important;
+}
+body.ui-new.in-game :is(.btn-manage-players, .btn-chat) { width: 40px; height: 40px; padding: 0; }
+body.ui-new.in-game .ping-indicator {
+  border-radius: 10px !important; background: #141a29 !important;
+  border: 1px solid rgba(255,255,255,0.1) !important;
+  font-family: 'Unbounded', var(--font-data), sans-serif;
+}
+
+/* Glyph text stays in the DOM (main.js rewrites it); the icon is drawn on top */
+body.ui-new.in-game :is(#btn-fullscreen, #btn-sound, #btn-surrender, #btn-emote, #btn-card-style,
+  #btn-manage-players, #btn-voice, #btn-chat) {
+  font-size: 0 !important;
+  padding: 0 !important;
+}
+body.ui-new.in-game :is(#btn-fullscreen, #btn-sound, #btn-surrender, #btn-emote, #btn-card-style,
+  #btn-manage-players, #btn-voice, #btn-chat)::before {
+  content: ''; position: absolute; inset: 0; margin: auto;
+  width: 20px; height: 20px; background: currentColor;
+  -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat;
+}
+body.ui-new.in-game #btn-chat .chat-unread { font-size: 11px; }
+
+body.ui-new #btn-manage-players { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='9' cy='7' r='4'/%3E%3Cpath d='M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75'/%3E%3C/svg%3E"); }
+body.ui-new #btn-surrender { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z'/%3E%3Cpath d='M4 22v-7'/%3E%3C/svg%3E"); }
+body.ui-new #btn-emote { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01'/%3E%3C/svg%3E"); }
+body.ui-new #btn-card-style { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='6' width='12' height='16' rx='2'/%3E%3Cpath d='M8 2h11a2 2 0 0 1 2 2v13'/%3E%3C/svg%3E"); }
+body.ui-new #btn-sound { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11 5 6 9H2v6h4l5 4z'/%3E%3Cpath d='M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14'/%3E%3C/svg%3E"); }
+body.ui-new #btn-sound.is-muted { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11 5 6 9H2v6h4l5 4z'/%3E%3Cpath d='m22 9-6 6M16 9l6 6'/%3E%3C/svg%3E"); }
+body.ui-new #btn-fullscreen { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3'/%3E%3C/svg%3E"); }
+body.ui-new.landscape #btn-fullscreen, html:fullscreen body.ui-new #btn-fullscreen { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3'/%3E%3C/svg%3E"); }
+body.ui-new #btn-voice { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3'/%3E%3C/svg%3E"); }
+body.ui-new #btn-voice.voice-live { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='2' width='6' height='12' rx='3'/%3E%3Cpath d='M19 10v1a7 7 0 0 1-14 0v-1M12 18v4'/%3E%3C/svg%3E"); }
+body.ui-new #btn-voice.voice-on { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 2l20 20M9 9v2a3 3 0 0 0 5.12 2.12M15 9.34V5a3 3 0 0 0-5.94-.6M17 16.95A7 7 0 0 1 5 11v-1M19 10v1a7 7 0 0 1-.11 1.23M12 18v4'/%3E%3C/svg%3E"); }
+body.ui-new #btn-chat { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z'/%3E%3C/svg%3E"); }
+body.ui-new.in-game #btn-voice.voice-live { color: #ffc53d !important; border-color: rgba(255,197,61,0.45) !important; }
+body.ui-new.in-game #btn-voice.voice-speaking { box-shadow: 0 0 0 2px rgba(61,220,151,0.6), 0 8px 20px rgba(0,0,0,0.35) !important; }
+

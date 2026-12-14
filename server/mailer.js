@@ -35,13 +35,13 @@ async function sendPasswordReset(to, username, link) {
     await transport.sendMail({
       from: SMTP_FROM || SMTP_USER,
       to,
-      subject: 'Reset your Play UNO Free password',
-      text: `Hi ${username},\n\nSomeone (hopefully you) asked to reset the password for your Play UNO Free account.\n\nReset it here (link valid for 1 hour):\n${link}\n\nIf you didn't ask for this, you can safely ignore this email — your password is unchanged.`,
+      subject: 'Reset your Playunofree password',
+      text: `Hi ${username},\n\nSomeone (hopefully you) asked to reset the password for your Playunofree account.\n\nReset it here (link valid for 1 hour):\n${link}\n\nIf you didn't ask for this, you can safely ignore this email — your password is unchanged.`,
       html: `
         <div style="font-family:Arial,sans-serif;max-width:480px;margin:0 auto;">
-          <h2 style="color:#e33;">🃏 Play UNO Free</h2>
+          <h2 style="color:#e33;">🃏 Playunofree</h2>
           <p>Hi <strong>${username}</strong>,</p>
-          <p>Someone (hopefully you) asked to reset the password for your Play UNO Free account.</p>
+          <p>Someone (hopefully you) asked to reset the password for your Playunofree account.</p>
           <p style="margin:28px 0;">
             <a href="${link}" style="background:#e33;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:bold;">Reset Password</a>
           </p>

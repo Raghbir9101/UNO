@@ -56,6 +56,7 @@ const ClassicCardColors = {
 /* Card variant: 'holo' (default dark obsidian) or 'classic' (original UNO).
    Stored in localStorage, readable globally by the renderer. */
 let _cardVariant = (typeof localStorage !== 'undefined' && localStorage.getItem('uno_card_variant')) || 'holo';
+if (_cardVariant !== 'classic' && _cardVariant !== 'holo') _cardVariant = 'holo';
 
 function getCardVariant() { return _cardVariant; }
 function setCardVariant(v) {

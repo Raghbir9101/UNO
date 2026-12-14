@@ -374,6 +374,7 @@
     // Join panel visible — the room code and Join button must always show.
     const $tabBar = document.querySelector('#create-section .tab-bar');
     if ($tabBar) $tabBar.style.display = 'none';
+    if ($createSection) $createSection.classList.add('lobby-tabs--invite');
 
     const $panelCreate = document.getElementById('panel-create');
     const $panelJoin = document.getElementById('panel-join');
@@ -391,69 +392,90 @@
   const $btnFullscreen = document.getElementById('btn-fullscreen');
 
   // ── Fullscreen / Landscape Toggle ────────────────────────────────────────
+  // iOS Safari has no usable Fullscreen API for the page — requestFullscreen
+  // may exist but does nothing useful. Always use the CSS rotate fallback there.
   let _landscapeMode = false;
+  const _isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent)
+    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+  function syncLandscapeChrome(on) {
+    _landscapeMode = on;
+    document.body.classList.toggle('landscape', on);
+    $btnFullscreen.textContent = on ? '×' : '⛶';
+    $btnFullscreen.title = on ? 'Exit Landscape' : 'Fullscreen / Landscape';
+    applyLandscapeViewport(on);
+    setTimeout(() => Game.resizeCanvas(), on ? 150 : 100);
+  }
+
+  // Size the rotated game box from the visible viewport (not 100vh), so the
+  // Safari toolbars don't leave a black band under the table on iPhone.
+  function applyLandscapeViewport(on) {
+    if (!on) {
+      document.documentElement.style.removeProperty('--land-w');
+      document.documentElement.style.removeProperty('--land-h');
+      return;
+    }
+    const vv = window.visualViewport;
+    const phoneW = vv && vv.width ? vv.width : window.innerWidth;
+    const phoneH = vv && vv.height ? vv.height : window.innerHeight;
+    document.documentElement.style.setProperty('--land-w', phoneH + 'px');
+    document.documentElement.style.setProperty('--land-h', phoneW + 'px');
+  }
+
+  function onLandscapeViewportChange() {
+    if (!_landscapeMode) return;
+    applyLandscapeViewport(true);
+    Game.resizeCanvas();
+  }
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', onLandscapeViewportChange);
+    window.visualViewport.addEventListener('scroll', onLandscapeViewportChange);
+  }
+  window.addEventListener('orientationchange', () => {
+    if (_landscapeMode) setTimeout(onLandscapeViewportChange, 250);
+  });
+
   $btnFullscreen.addEventListener('click', () => {
-    const supportsFS = document.documentElement.requestFullscreen ||
-      document.documentElement.webkitRequestFullscreen;
+    const supportsFS = !_isIOS && (document.documentElement.requestFullscreen ||
+      document.documentElement.webkitRequestFullscreen);
     if (supportsFS && !_landscapeMode) {
-      // Try native fullscreen first
       const el = document.documentElement;
       const req = el.requestFullscreen || el.webkitRequestFullscreen;
       req.call(el).then(() => {
-        // Also try screen orientation lock to landscape
         if (screen.orientation && screen.orientation.lock) {
           screen.orientation.lock('landscape').catch(() => { });
         }
+        // Native fullscreen already fills the screen — do not CSS-rotate
         _landscapeMode = true;
+        document.body.classList.remove('landscape');
+        applyLandscapeViewport(false);
         $btnFullscreen.textContent = '×';
         $btnFullscreen.title = 'Exit Fullscreen';
         setTimeout(() => Game.resizeCanvas(), 100);
       }).catch(() => {
-        // Fullscreen denied (iOS) — use CSS rotation fallback
         toggleLandscapeFallback();
       });
     } else if (_landscapeMode) {
-      // Exit
       if (document.fullscreenElement || document.webkitFullscreenElement) {
         const exit = document.exitFullscreen || document.webkitExitFullscreen;
         exit.call(document).catch(() => { });
       }
-      document.body.classList.remove('landscape');
-      _landscapeMode = false;
-      $btnFullscreen.textContent = '⛶';
-      $btnFullscreen.title = 'Fullscreen / Landscape';
-      setTimeout(() => Game.resizeCanvas(), 100);
+      syncLandscapeChrome(false);
     } else {
       toggleLandscapeFallback();
     }
   });
 
   function toggleLandscapeFallback() {
-    _landscapeMode = !_landscapeMode;
-    document.body.classList.toggle('landscape', _landscapeMode);
-    $btnFullscreen.textContent = _landscapeMode ? '×' : '⛶';
-    $btnFullscreen.title = _landscapeMode ? 'Exit Landscape' : 'Fullscreen / Landscape';
-    setTimeout(() => Game.resizeCanvas(), 150);
+    syncLandscapeChrome(!_landscapeMode);
   }
 
   // Sync state when user exits fullscreen via Escape
   document.addEventListener('fullscreenchange', () => {
-    if (!document.fullscreenElement && _landscapeMode) {
-      document.body.classList.remove('landscape');
-      _landscapeMode = false;
-      $btnFullscreen.textContent = '⛶';
-      $btnFullscreen.title = 'Fullscreen / Landscape';
-      setTimeout(() => Game.resizeCanvas(), 100);
-    }
+    if (!document.fullscreenElement && _landscapeMode) syncLandscapeChrome(false);
   });
   document.addEventListener('webkitfullscreenchange', () => {
-    if (!document.webkitFullscreenElement && _landscapeMode) {
-      document.body.classList.remove('landscape');
-      _landscapeMode = false;
-      $btnFullscreen.textContent = '⛶';
-      $btnFullscreen.title = 'Fullscreen / Landscape';
-      setTimeout(() => Game.resizeCanvas(), 100);
-    }
+    if (!document.webkitFullscreenElement && _landscapeMode) syncLandscapeChrome(false);
   });
 
   // ── Screen Switching ───────────────────────────────────────────────────────
@@ -2041,6 +2063,8 @@
     Game.onShowToast = showToast;
     updateManagePlayersButton();
     updateGodButtons();
+    // After the table is up, ask once about the new UI (server update prompt)
+    setTimeout(maybeShowNewUiPrompt, 900);
   }
 
   // ── Surrender (in-game leave; the rest of the table keeps playing) ────────
@@ -2144,7 +2168,24 @@
     setPlayerCookie(); // tag future page visits with the account name
     setAuthUI();
     $authModal.style.display = 'none';
-    showToast(`✓ Signed in as ${authUser.username}`);
+    if (data.welcomeBonus) {
+      Sound.play('achievement');
+      showToast(`🎁 Welcome bonus: +${data.welcomeBonus} coins! Check today's deal in the store.`);
+    } else {
+      showToast(`✓ Signed in as ${authUser.username}`);
+    }
+    onSignedInChange();
+  }
+
+  // Rewards/store state follows the session: reload progress, and redeem a
+  // friend code that arrived (via ?ref=) while the player was still a guest.
+  function onSignedInChange() {
+    refreshProgress();
+    const ref = localStorage.getItem('uno_pending_ref');
+    if (authUser && ref) {
+      localStorage.removeItem('uno_pending_ref');
+      applyReferral(ref, true);
+    }
   }
 
   function setAuthMode(mode) {
@@ -2157,9 +2198,10 @@
     $authSubmit.textContent = isLogin ? 'Sign In' : 'Create Account';
     $authError.hidden = true;
     document.getElementById('auth-title').textContent = isLogin ? 'Welcome back' : 'Create your account';
+    document.getElementById('auth-pitch').classList.remove('auth-pitch--gate');
     document.getElementById('auth-pitch').textContent = isLogin
       ? 'Sign in to keep your wins and leaderboard rank.'
-      : 'Save your wins, reserve your leaderboard name, and carry stats across devices.';
+      : `🎁 Free account = +${(_guest && _guest.welcomeBonus) || 300} coins, daily rewards, a free spin every day, and the cosmetics store.`;
     document.getElementById('auth-forgot').hidden = !isLogin;
     // Focus the first field of the active mode
     setTimeout(() => (isLogin ? $authEmail : $authUsername).focus(), 50);
@@ -2244,6 +2286,9 @@
     // Keep the current uid — this device keeps playing under the same identity
     setAuthUI();
     showToast('Signed out');
+    $rewardsModal.style.display = 'none';
+    $shopModal.style.display = 'none';
+    onSignedInChange();
   });
 
   // Restore session on load
@@ -2267,6 +2312,7 @@
     } catch {
       localStorage.removeItem('uno_token'); // expired/invalid — quiet cleanup
     }
+    onSignedInChange();
   })();
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -2275,7 +2321,8 @@
   // needed. All grants are computed server-side; this only displays and claims.
   // ═══════════════════════════════════════════════════════════════════════════
   const PROGRESS_API = '/api/progress';
-  let _progress = null;
+  let _progress = null; // signed-in progress view
+  let _guest = null;    // signed-out teaser view (unclaimed coins, deal)
   let _dailyToastShown = false;
 
   // ── Cosmetics: apply equipped items to the live game ───────────────────────
@@ -2330,10 +2377,21 @@
 
   async function refreshProgress() {
     try {
-      const res = await fetch(`${PROGRESS_API}?uid=${encodeURIComponent(myUid)}`);
+      if (!isSignedIn()) {
+        _progress = null;
+        $progressChip.hidden = true;
+        applyEquippedCosmetics({});
+        const res = await fetch(`${PROGRESS_API}/guest?uid=${encodeURIComponent(myUid)}`);
+        if (res.ok) _guest = await res.json();
+        renderLobbyRail();
+        return;
+      }
+      const res = await fetch(PROGRESS_API, { headers: authHeaders() });
       if (!res.ok) return;
       _progress = await res.json();
+      _guest = null;
       renderProgressChip();
+      renderLobbyRail();
       applyEquippedCosmetics(_progress.equipped);
       if (!_dailyToastShown && _progress.login && _progress.login.canClaim) {
         _dailyToastShown = true;
@@ -2397,7 +2455,7 @@
     const nextSlot = login.canClaim ? login.nextDay : (login.calendarDay % login.calendar.length) + 1;
     for (const day of login.calendar) {
       const cell = document.createElement('div');
-      const claimed = day.day < nextSlot || (!login.canClaim && day.day === login.calendarDay);
+      const claimed = login.canClaim ? day.day < nextSlot : day.day <= login.calendarDay;
       const isNext = login.canClaim && day.day === nextSlot;
       cell.className = 'cal-day' + (claimed ? ' cal-day--claimed' : '') + (isNext ? ' cal-day--next' : '');
       cell.innerHTML = `<span class="cal-num">Day ${day.day}</span><span class="cal-reward">🪙${day.coins}${day.xp ? `<br>+${day.xp}XP` : ''}</span>${claimed ? '<span class="cal-check">✓</span>' : ''}`;
@@ -2410,37 +2468,57 @@
     renderChallengeList(document.getElementById('weekly-challenges'), p.weekly);
   }
 
-  $progressChip.addEventListener('click', () => {
+  // Rewards & store are account-only: guests get the sign-up pitch instead
+  function openSignInGate(message) {
+    setAuthMode('register');
+    const pitch = document.getElementById('auth-pitch');
+    pitch.textContent = message;
+    pitch.classList.add('auth-pitch--gate');
+    $authModal.style.display = 'flex';
+    initGoogleSignIn();
+  }
+  function guestGatePitch(what) {
+    const bonus = (_guest && _guest.welcomeBonus) || 300;
+    const unclaimed = (_guest && _guest.coins) || 0;
+    return `🔒 ${what} are for signed-in players. Create a free account to get +${bonus} coins instantly` +
+      (unclaimed ? ` — plus the ${unclaimed} coins you've already won.` : '.');
+  }
+
+  function openRewards(section) {
+    if (!isSignedIn()) return openSignInGate(guestGatePitch('Rewards'));
     $rewardsModal.style.display = 'flex';
-    showRewardsSection('daily');
+    showRewardsSection(section || 'daily');
     renderRewardsModal();
     refreshProgress();
-  });
+  }
+  $progressChip.addEventListener('click', () => openRewards('daily'));
 
   document.getElementById('btn-close-rewards').addEventListener('click', () => {
     $rewardsModal.style.display = 'none';
   });
 
-  $btnClaimDaily.addEventListener('click', async () => {
+  async function claimDaily() {
     if (!_progress || !_progress.login.canClaim) return;
     $btnClaimDaily.disabled = true;
     try {
       const res = await fetch(`${PROGRESS_API}/claim-daily`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ uid: myUid, name: $nickname.value.trim() || undefined }),
+        headers: { 'Content-Type': 'application/json', ...authHeaders() },
+        body: '{}',
       });
       const data = await res.json();
+      if (data.error) showToast(data.error, true);
       if (data.claimed) {
         Sound.play('achievement');
         showToast(`🎁 Day ${data.reward.day}: +${data.reward.coins} coins${data.reward.xp ? ` +${data.reward.xp} XP` : ''}!`);
       }
     } catch { showToast('Could not claim — try again', true); }
     refreshProgress();
-  });
+  }
+  $btnClaimDaily.addEventListener('click', claimDaily);
 
-  // Initial load
-  refreshProgress();
+  // Initial load (a stored session refreshes once /me has restored it)
+  if (!localStorage.getItem('uno_token')) refreshProgress();
 
   // ═══════════════════════════════════════════════════════════════════════════
   // ── Shop: spend earned coins on cosmetics (registry-driven) ────────────────
@@ -2451,11 +2529,14 @@
   const $shopCoins = document.getElementById('shop-coins');
   let _shopCat = 'cardTheme';
 
-  document.getElementById('btn-open-shop').addEventListener('click', () => {
+  function openShop(cat) {
+    if (!isSignedIn()) return openSignInGate(guestGatePitch('The store and cosmetics'));
+    if (cat) _shopCat = cat;
     $shopModal.style.display = 'flex';
     showStoreSection('cosmetics');
     refreshProgress();
-  });
+  }
+  document.getElementById('btn-open-shop').addEventListener('click', () => openShop());
 
   document.getElementById('btn-close-shop').addEventListener('click', () => {
     $shopModal.style.display = 'none';
@@ -2493,16 +2574,21 @@
       $shopTabs.appendChild(b);
     }
 
-    // — Item cards —
+    // — Item cards (today's deal first) —
     $shopGrid.innerHTML = '';
-    for (const item of Cosmetics.itemsByCategory(_shopCat)) {
+    const items = Cosmetics.itemsByCategory(_shopCat)
+      .sort((a, b) => (isDeal(b) ? 1 : 0) - (isDeal(a) ? 1 : 0));
+    for (const item of items) {
       const owned = Cosmetics.owns(inv, item.id);
       const equipped = eq[_shopCat] === item.id || (!eq[_shopCat] && item.default);
       const rar = Cosmetics.RARITIES[item.rarity] || Cosmetics.RARITIES.starter;
+      const deal = isDeal(item) && !owned;
+      const price = itemPrice(item);
 
       const card = document.createElement('div');
-      card.className = 'shop-item' + (equipped ? ' shop-item--equipped' : '');
+      card.className = 'shop-item' + (equipped ? ' shop-item--equipped' : '') + (deal ? ' shop-item--deal' : '');
       card.innerHTML = `
+        ${deal ? `<span class="shop-deal-badge">🔥 -${_progress.deal.discountPct}%</span>` : ''}
         ${shopPreview(item)}
         <span class="shop-item-name">${item.name}</span>
         <span class="shop-item-rarity" style="color:${rar.color}">${rar.label}</span>
@@ -2522,9 +2608,9 @@
         btn.classList.add('btn-primary');
         btn.addEventListener('click', () => equipCosmetic(_shopCat, item.id));
       } else {
-        btn.textContent = `🪙 ${item.price}`;
+        btn.innerHTML = deal ? `<s>${item.price}</s>🪙 ${price}` : `🪙 ${price}`;
         btn.classList.add('shop-item-btn--buy');
-        if (coins < item.price) btn.classList.add('shop-item-btn--poor');
+        if (coins < price) btn.classList.add('shop-item-btn--poor');
         btn.addEventListener('click', () => buyCosmetic(item));
       }
       card.appendChild(btn);
@@ -2532,15 +2618,25 @@
     }
   }
 
+  function isDeal(item) {
+    return !!(_progress && _progress.deal && _progress.deal.itemId === item.id);
+  }
+  function itemPrice(item) {
+    return isDeal(item) ? _progress.deal.price : item.price;
+  }
+
   async function buyCosmetic(item) {
-    if (_progress && _progress.coins < item.price) {
-      return showToast(`Not enough coins — you need ${item.price - _progress.coins} more. Win games to earn coins!`, true);
+    if (!isSignedIn()) return openSignInGate(guestGatePitch('The store and cosmetics'));
+    const price = itemPrice(item);
+    if (_progress && _progress.coins < price) {
+      showToast(`You need ${price - _progress.coins} more coins — claim your daily reward or spin the wheel!`, true);
+      return openRewards('earn');
     }
     try {
       const res = await fetch(`${PROGRESS_API}/shop/buy`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ uid: myUid, itemId: item.id }),
+        headers: { 'Content-Type': 'application/json', ...authHeaders() },
+        body: JSON.stringify({ itemId: item.id }),
       });
       const data = await res.json();
       if (data.error) return showToast(data.error, true);
@@ -2551,6 +2647,7 @@
       Sound.play('achievement');
       showToast(`🎉 ${item.name} is yours!`);
       renderProgressChip();
+      renderLobbyRail();
       await equipCosmetic(item.cat, item.id); // wear it right away
     } catch { showToast('Purchase failed — try again', true); }
   }
@@ -2559,8 +2656,8 @@
     try {
       const res = await fetch(`${PROGRESS_API}/shop/equip`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ uid: myUid, category, itemId }),
+        headers: { 'Content-Type': 'application/json', ...authHeaders() },
+        body: JSON.stringify({ category, itemId }),
       });
       const data = await res.json();
       if (data.error) return showToast(data.error, true);
@@ -2587,11 +2684,18 @@
 
   // Client bootstrap: which ad/payment integrations are live on this server.
   let _econMeta = { ads: { enabled: false }, payments: { enabled: false } };
+  // Coin-pack and VIP tabs only exist when real-money checkout is configured
+  function syncStoreTabs() {
+    const on = !!(_econMeta.payments && _econMeta.payments.enabled);
+    $shopModal.querySelectorAll('[data-store="coins"], [data-store="vip"]').forEach(b => { b.hidden = !on; });
+  }
+  syncStoreTabs();
   (async () => {
     try {
       const r = await fetch(`${PROGRESS_API}/meta`);
       if (r.ok) _econMeta = await r.json();
     } catch { /* keep safe defaults */ }
+    syncStoreTabs();
   })();
 
   // ── Store section switching ──
@@ -2713,8 +2817,8 @@
   async function claimSeasonTier(tier) {
     try {
       const res = await fetch(`${PROGRESS_API}/season/claim`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ uid: myUid, tier }),
+        method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() },
+        body: JSON.stringify({ tier }),
       });
       const data = await res.json();
       if (data.error) return showToast(data.error, true);
@@ -2764,7 +2868,7 @@
       order_id: order.orderId,
       amount: order.amount,
       currency: order.currency,
-      name: 'Play UNO Free',
+      name: 'Playunofree',
       description: 'UNO Store',
       theme: { color: '#ff3b5c' },
       prefill: authUser ? { name: authUser.username, email: authUser.email } : {},
@@ -2828,6 +2932,7 @@
     shop_buy: { icon: '🛍️', label: 'Cosmetic purchase' },
     purchase: { icon: '💳', label: 'Coin pack' },
     level_unlock: { icon: '⬆️', label: 'Level up' },
+    welcome: { icon: '🎉', label: 'Welcome bonus' },
     season: { icon: '🏆', label: 'Season tier' },
     admin: { icon: '🔧', label: 'Adjustment' },
   };
@@ -2843,7 +2948,7 @@
     list.innerHTML = '<p class="wallet-empty">Loading…</p>';
     let entries = (_progress && _progress.wallet && _progress.wallet.recent) || [];
     try {
-      const r = await fetch(`${PROGRESS_API}/wallet?uid=${encodeURIComponent(myUid)}&limit=50`);
+      const r = await fetch(`${PROGRESS_API}/wallet?limit=50`, { headers: authHeaders() });
       if (r.ok) { const d = await r.json(); entries = d.entries || entries; }
     } catch { /* fall back to local recent */ }
     if (!entries.length) { list.innerHTML = '<p class="wallet-empty">No transactions yet — play a game to earn coins!</p>'; return; }
@@ -2925,21 +3030,27 @@
   async function getAdNonce() {
     try {
       const r = await fetch(`${PROGRESS_API}/ad/start`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ uid: myUid }),
+        method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() },
+        body: '{}',
       });
       return (await r.json()).nonce;
     } catch { return null; }
   }
   async function watchAd() {
+    // Check the cap/cooldown BEFORE playing — never make someone sit through an
+    // ad the server will refuse to pay for.
+    const ad = (_progress && _progress.adReward) || {};
+    if (ad.remaining === 0) return showToast('Daily ad-reward limit reached — come back tomorrow', true);
+    const waitS = Math.ceil(((ad.nextAt || 0) - Date.now()) / 1000);
+    if (waitS > 0) return showToast(`Next ad reward in ${waitS}s`, true);
     const nonce = await getAdNonce();
     if (!nonce) return showToast('Could not load an ad — try again', true);
     const watched = await showRewardedAd();
     if (!watched) return;
     try {
       const r = await fetch(`${PROGRESS_API}/ad/claim`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ uid: myUid, nonce }),
+        method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() },
+        body: JSON.stringify({ nonce }),
       });
       const d = await r.json();
       if (d.error) return showToast(d.error, true);
@@ -3000,8 +3111,8 @@
     _wheelSpinning = true; updateWheelButtons();
     try {
       const r = await fetch(`${PROGRESS_API}/spin`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ uid: myUid, viaAd, nonce }),
+        method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() },
+        body: JSON.stringify({ viaAd, nonce }),
       });
       const d = await r.json();
       if (d.error) { _wheelSpinning = false; updateWheelButtons(); return showToast(d.error, true); }
@@ -3058,8 +3169,8 @@
   async function applyReferral(code, silent) {
     try {
       const r = await fetch(`${PROGRESS_API}/referral/apply`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ uid: myUid, code }),
+        method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() },
+        body: JSON.stringify({ code }),
       });
       const d = await r.json();
       if (d.success) {
@@ -3077,11 +3188,16 @@
     if (code) applyReferral(code, false);
   });
   document.getElementById('btn-close-refer').addEventListener('click', () => { $referModal.style.display = 'none'; });
-  // Auto-apply a ?ref= code from an invite link (once progress has loaded).
+  // A ?ref= code from an invite link is held until the player signs in
+  // (referral bonuses are account-only), then redeemed by onSignedInChange().
   (function handleRefParam() {
     try {
       const ref = new URLSearchParams(location.search).get('ref');
-      if (ref && /^[A-Za-z0-9]{4,12}$/.test(ref)) setTimeout(() => applyReferral(ref.toUpperCase(), true), 1800);
+      if (!ref || !/^[A-Za-z0-9]{4,12}$/.test(ref)) return;
+      localStorage.setItem('uno_pending_ref', ref.toUpperCase());
+      if (!localStorage.getItem('uno_token')) {
+        setTimeout(() => showToast('🤝 Friend invite! Sign up free to claim your bonus coins.'), 1800);
+      }
     } catch { /* ignore */ }
   })();
 
@@ -3118,6 +3234,194 @@
     } catch { err.textContent = 'Could not send — try again'; err.hidden = false; }
   });
   document.getElementById('btn-close-gift').addEventListener('click', () => { $giftModal.style.display = 'none'; });
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // ── Lobby rewards rail: player card, daily chest, today's deal, spin ───────
+  // Signed in → live, actionable cards. Guest → the same cards locked, each
+  // one a reason to create an account (welcome bonus + unclaimed coins).
+  // ═══════════════════════════════════════════════════════════════════════════
+  const $rail = document.getElementById('arcade-rail');
+  const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmt = (n) => Number(n || 0).toLocaleString();
+
+  function countdown(ts) {
+    const s = Math.max(0, Math.floor((ts - Date.now()) / 1000));
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+    return h > 0 ? `${h}h ${m}m` : `${m}m ${s % 60}s`;
+  }
+
+  function renderLobbyRail() {
+    const p = _progress, g = _guest;
+    if (!p && !g) { $rail.hidden = true; return; }
+    $rail.hidden = false;
+    const signed = !!p;
+    const view = p || g;
+
+    // — Player card —
+    const pct = Math.min(100, Math.round((view.xp / view.xpToNext) * 100));
+    const next = view.nextUnlock;
+    const nextHtml = next
+      ? `<div class="pc-next">Next unlock · Lv ${next.level}: <b>${esc(next.label)}</b>${next.coins ? ` + 🪙${fmt(next.coins)}` : ''}</div>`
+      : '';
+    const $pc = document.getElementById('player-card');
+    if (signed) {
+      const pic = myPicture();
+      const face = pic && pic.startsWith('emoji:') ? pic.slice(6) : esc((authUser.username || 'P').charAt(0).toUpperCase());
+      const streak = p.login && p.login.streak > 1 ? ` · 🔥 ${p.login.streak}-day streak` : '';
+      $pc.innerHTML = `
+        <div class="pc-top">
+          <div class="pc-avatar" style="--pct:${pct}%">${face}<b class="pc-lv">${p.level}</b></div>
+          <div class="pc-id"><span class="pc-name">${esc(authUser.username)}</span><span class="pc-rank">Level ${p.level}${streak}</span></div>
+          <button class="pc-coins" type="button" data-act="shop" aria-label="Open store">🪙 ${fmt(p.coins)}</button>
+        </div>
+        <div class="pc-xp"><div class="pc-xp-fill" style="width:${pct}%"></div></div>
+        ${nextHtml}`;
+    } else {
+      $pc.innerHTML = `
+        <div class="pc-top">
+          <div class="pc-avatar pc-avatar--guest">👤</div>
+          <div class="pc-id"><span class="pc-name">Guest</span><span class="pc-rank">Your progress isn't saved</span></div>
+        </div>
+        ${g.coins > 0 ? `<div class="pc-unclaimed">🪙 <b>${fmt(g.coins)}</b> unclaimed coins from your matches</div>` : ''}
+        <button class="btn rail-btn rail-btn--gold" type="button" data-act="signup">🎁 Sign up free · +${fmt(g.welcomeBonus)} coins</button>
+        <ul class="pc-perks">
+          <li>📅 Daily login rewards — up to 🪙300 a day</li>
+          <li>🎡 A free spin every day — 🪙1,000 jackpot</li>
+          <li>🛍️ ${Object.keys(Cosmetics.ITEMS).length}+ card themes, tables, avatars &amp; victory effects</li>
+        </ul>`;
+    }
+
+    // — Daily chest —
+    const $daily = document.getElementById('rail-daily');
+    if (signed) {
+      const L = p.login;
+      const len = L.calendar.length;
+      const slot = L.canClaim ? L.nextDay : (L.calendarDay % len) + 1;
+      const reward = L.calendar[slot - 1];
+      const done = L.canClaim ? slot - 1 : L.calendarDay;
+      const bars = L.calendar.map(d =>
+        `<span class="${d.day <= done ? 'on' : (L.canClaim && d.day === slot ? 'next' : '')}"></span>`).join('');
+      $daily.className = 'rail-card rail-daily' + (L.canClaim ? ' is-ready' : '');
+      $daily.innerHTML = `
+        <div class="rail-head">Daily Reward <span class="rail-tag ${L.canClaim ? 'rail-tag--ready' : ''}">Day ${slot} / ${len}</span></div>
+        <div class="rail-daily-row">
+          <span class="rail-art">${L.canClaim ? '🎁' : '📦'}</span>
+          <div>
+            <div class="rail-big">🪙 ${fmt(reward.coins)}${reward.xp ? ` <small>+${reward.xp} XP</small>` : ''}</div>
+            <div class="rail-sub">${L.canClaim ? 'Your chest is ready — claim it!' : `Back tomorrow · <span data-ends="${p.deal.endsAt}">${countdown(p.deal.endsAt)}</span>`}</div>
+          </div>
+        </div>
+        <div class="rail-streak">${bars}</div>
+        ${L.canClaim ? '<button class="btn rail-btn rail-btn--gold" type="button" data-act="claim">Claim Reward</button>' : ''}`;
+    } else {
+      $daily.className = 'rail-card rail-daily rail-locked';
+      $daily.innerHTML = `
+        <span class="rail-lock">🔒</span>
+        <div class="rail-head">Daily Reward</div>
+        <div class="rail-daily-row">
+          <span class="rail-art">🎁</span>
+          <div><div class="rail-big">🪙 ${fmt(g.firstDailyCoins)} today</div>
+          <div class="rail-sub">Log in 7 days in a row for a 🪙300 chest.</div></div>
+        </div>
+        <button class="btn rail-btn" type="button" data-act="signup">Sign in to claim</button>`;
+    }
+
+    // — Today's deal —
+    const $deal = document.getElementById('rail-deal');
+    const deal = view.deal;
+    const item = deal && Cosmetics.getItem(deal.itemId);
+    if (item) {
+      const full = { id: deal.itemId, ...item };
+      const rar = Cosmetics.RARITIES[item.rarity] || Cosmetics.RARITIES.common;
+      const owned = signed && Cosmetics.owns(p.inventory, deal.itemId);
+      const short = signed ? Math.max(0, deal.price - p.coins) : 0;
+      let btn;
+      if (!signed) btn = `<button class="btn rail-btn" type="button" data-act="signup">Sign in to grab it</button>`;
+      else if (owned) btn = `<button class="btn rail-btn" type="button" disabled>✓ You own this</button>`;
+      else if (short > 0) btn = `<button class="btn rail-btn" type="button" data-act="earn">Earn ${fmt(short)} more coins</button>`;
+      else btn = `<button class="btn rail-btn rail-btn--gold" type="button" data-act="buy-deal">Buy for 🪙 ${fmt(deal.price)}</button>`;
+      $deal.innerHTML = `
+        <div class="rail-head">Today's Deal <span class="rail-tag rail-tag--hot">-${deal.discountPct}%</span></div>
+        <div class="deal-row">
+          ${shopPreview(full)}
+          <div>
+            <div class="deal-name">${esc(item.name)}</div>
+            <div class="deal-rarity" style="color:${rar.color}">${rar.label} · ${Cosmetics.CATEGORIES[item.cat].label}</div>
+            <div class="deal-price"><s>🪙${fmt(deal.original)}</s><b>🪙 ${fmt(deal.price)}</b></div>
+            <div class="deal-timer">⏱ ends in <span data-ends="${deal.endsAt}">${countdown(deal.endsAt)}</span></div>
+          </div>
+        </div>
+        ${btn}`;
+    } else {
+      $deal.innerHTML = '';
+    }
+
+    // — Spin —
+    const $spin = document.getElementById('rail-spin');
+    if (signed && p.spin) {
+      const ready = p.spin.freeAvailable;
+      $spin.className = 'rail-card rail-spin' + (ready ? ' is-ready' : '');
+      $spin.innerHTML = `
+        <div class="rail-head">Lucky Spin ${ready ? '<span class="rail-tag rail-tag--ready">FREE</span>' : ''}</div>
+        <div class="spin-row">
+          <div class="mini-wheel"></div>
+          <div class="rail-sub">${ready ? 'Your free spin is ready. Jackpot: <b>🪙1,000</b>' : `Free spin used today.${p.spin.adSpinsLeft ? ` ${p.spin.adSpinsLeft} bonus spin${p.spin.adSpinsLeft === 1 ? '' : 's'} left.` : ' Next one tomorrow.'}`}</div>
+        </div>
+        <button class="btn rail-btn ${ready ? 'rail-btn--gold' : ''}" type="button" data-act="spin">${ready ? 'Spin Now' : 'Open Wheel'}</button>`;
+    } else if (!signed) {
+      $spin.className = 'rail-card rail-spin rail-locked';
+      $spin.innerHTML = `
+        <span class="rail-lock">🔒</span>
+        <div class="rail-head">Lucky Spin</div>
+        <div class="spin-row"><div class="mini-wheel"></div>
+          <div class="rail-sub">One free spin every day — win up to <b>🪙1,000</b> or a surprise avatar.</div></div>`;
+    } else {
+      $spin.innerHTML = '';
+    }
+  }
+
+  $rail.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-act]');
+    if (!b || b.disabled) return;
+    const act = b.dataset.act;
+    if (act === 'signup') openSignInGate(guestGatePitch('Rewards and the store'));
+    else if (act === 'shop') openShop();
+    else if (act === 'claim') claimDaily();
+    else if (act === 'earn') openRewards('earn');
+    else if (act === 'spin') openWheel();
+    else if (act === 'buy-deal' && _progress && _progress.deal) {
+      const id = _progress.deal.itemId;
+      buyCosmetic({ id, ...Cosmetics.getItem(id) });
+    }
+  });
+
+  // Tick the countdowns without re-rendering the cards
+  setInterval(() => {
+    if (!document.getElementById('lobby').classList.contains('active')) return;
+    let expired = false;
+    $rail.querySelectorAll('[data-ends]').forEach(el => {
+      const ts = Number(el.dataset.ends);
+      if (ts <= Date.now()) expired = true;
+      el.textContent = countdown(ts);
+    });
+    // New day → new deal / chest (throttled in case the refresh fails)
+    if (expired && Date.now() - _railExpiredAt > 30000) { _railExpiredAt = Date.now(); refreshProgress(); }
+  }, 1000);
+  let _railExpiredAt = 0;
+
+  // ── Live ticker: players online + tables in play ──
+  async function refreshLive() {
+    try {
+      const r = await fetch('/api/live');
+      if (!r.ok) return;
+      const d = await r.json();
+      document.getElementById('live-online').textContent = fmt(d.online);
+      document.getElementById('live-playing').textContent = fmt(d.playing);
+      document.getElementById('live-ticker').hidden = false;
+    } catch { /* ticker just stays hidden */ }
+  }
+  refreshLive();
+  setInterval(() => { if (document.getElementById('lobby').classList.contains('active')) refreshLive(); }, 20000);
 
   // ═══════════════════════════════════════════════════════════════════════════
   // ── Profile (open by tapping the account chip) ─────────────────────────────
@@ -3609,6 +3913,7 @@
   const $btnSound = document.getElementById('btn-sound');
   function refreshSoundBtn() {
     $btnSound.textContent = Sound.muted ? '🔇' : '🔊';
+    $btnSound.classList.toggle('is-muted', Sound.muted);
     $btnSound.title = Sound.muted ? 'Unmute sounds' : 'Mute sounds';
   }
   refreshSoundBtn();
@@ -3793,6 +4098,23 @@
           `<span class="pg-reward pg-challenge">${c.icon} ${c.desc} ✓ +${c.coins}🪙</span>`).join('');
       $pgRewards.appendChild(card);
 
+      // Guests bank match coins on their device; nudge them to claim them
+      if (!isSignedIn() && r.totalCoins > 0) {
+        const nudge = document.createElement('div');
+        nudge.className = 'pg-guest-nudge';
+        nudge.innerHTML = `<span>🪙 <b>${r.totalCoins}</b> coins waiting — sign up to keep them and unlock the store.</span>`;
+        const b = document.createElement('button');
+        b.className = 'btn rail-btn rail-btn--gold';
+        b.type = 'button';
+        b.textContent = 'Claim';
+        b.addEventListener('click', () => {
+          $postgameModal.style.display = 'none';
+          openSignInGate(guestGatePitch('Rewards and the store'));
+        });
+        nudge.appendChild(b);
+        $pgRewards.appendChild(nudge);
+      }
+
       if ((r.levelUps || []).length) {
         const top = r.levelUps[r.levelUps.length - 1];
         Game.showDomAnim('anim-levelup', `⬆️ LEVEL ${top.level}`, 2400);
@@ -3853,7 +4175,7 @@
     const won = d.winnerId === myPlayerId;
     const n = Math.max((d.players?.length || 2) - 1, 1);
     const text = won
-      ? `🃏 I just WON a game of UNO against ${n} opponent${n > 1 ? 's' : ''} on Play UNO Free! Think you can beat me? ${location.origin}`
+      ? `🃏 I just WON a game of UNO against ${n} opponent${n > 1 ? 's' : ''} on Playunofree! Think you can beat me? ${location.origin}`
       : `🃏 Just played a game of UNO online — free, no signup, up to 20 players. Come play: ${location.origin}`;
     if (navigator.share) {
       navigator.share({ text }).catch(() => {});
@@ -4081,7 +4403,7 @@
   }
 
   // ═══════════════════════════════════════════════════════════════════════════
-  // ── Card Style Picker (Holo vs Classic UNO) ────────────────────────────────
+  // ── Appearance: table design (New / Original) + card style ─────────────────
   // Per-player local preference — no server changes needed.
   // ═══════════════════════════════════════════════════════════════════════════
   const $cardStyleModal = document.getElementById('card-style-modal');
@@ -4091,8 +4413,12 @@
   function updateCardStyleUI() {
     if (!$cardStyleModal) return;
     const current = (typeof getCardVariant === 'function') ? getCardVariant() : 'holo';
-    $cardStyleModal.querySelectorAll('.card-style-option').forEach(opt => {
+    const design = Renderer.getDesign();
+    $cardStyleModal.querySelectorAll('.card-style-option[data-variant]').forEach(opt => {
       opt.classList.toggle('card-style-option--active', opt.dataset.variant === current);
+    });
+    $cardStyleModal.querySelectorAll('.card-style-option[data-design]').forEach(opt => {
+      opt.classList.toggle('card-style-option--active', opt.dataset.design === design);
     });
   }
 
@@ -4110,14 +4436,55 @@
   }
 
   if ($cardStyleModal) {
-    $cardStyleModal.querySelectorAll('.card-style-option').forEach(opt => {
+    const VARIANT_NAMES = { holo: 'Holo', classic: 'Classic UNO' };
+    $cardStyleModal.querySelectorAll('.card-style-option[data-variant]').forEach(opt => {
       opt.addEventListener('click', () => {
         const variant = opt.dataset.variant;
         if (typeof setCardVariant === 'function') setCardVariant(variant);
         updateCardStyleUI();
-        showToast(variant === 'classic' ? '🎴 Classic UNO cards activated!' : '🎴 Holo cards activated!');
+        showToast(`🎴 ${VARIANT_NAMES[variant] || 'Holo'} cards activated!`);
+        $cardStyleModal.style.display = 'none';
+      });
+    });
+    $cardStyleModal.querySelectorAll('.card-style-option[data-design]').forEach(opt => {
+      opt.addEventListener('click', () => {
+        const design = opt.dataset.design;
+        Renderer.setDesign(design);
+        updateCardStyleUI();
+        showToast(design === 'original' ? '🎨 Original table design' : '🎨 New table design activated!');
         $cardStyleModal.style.display = 'none';
       });
     });
   }
+
+  // ── New UI prompt (shown once per server update to every player) ───────────
+  // Bump UI_PROMPT_VERSION when you ship an update and want everyone to see
+  // the "Try new UI / Old UI" popup again.
+  const UI_PROMPT_VERSION = '2026-12-14-new-ui';
+  const UI_PROMPT_KEY = 'uno_ui_prompt_seen';
+  const $newUiPrompt = document.getElementById('new-ui-prompt-modal');
+  const $btnTryNewUi = document.getElementById('btn-try-new-ui');
+  const $btnKeepOldUi = document.getElementById('btn-keep-old-ui');
+
+  function hasSeenUiPrompt() {
+    try { return localStorage.getItem(UI_PROMPT_KEY) === UI_PROMPT_VERSION; }
+    catch (e) { return true; }
+  }
+  function markUiPromptSeen() {
+    try { localStorage.setItem(UI_PROMPT_KEY, UI_PROMPT_VERSION); } catch (e) { /* blocked */ }
+  }
+  function maybeShowNewUiPrompt() {
+    if (!$newUiPrompt || hasSeenUiPrompt()) return;
+    if (!$gameScreen.classList.contains('active')) return;
+    $newUiPrompt.style.display = 'flex';
+  }
+  function chooseUiDesign(design) {
+    if (typeof Renderer !== 'undefined' && Renderer.setDesign) Renderer.setDesign(design);
+    markUiPromptSeen();
+    if ($newUiPrompt) $newUiPrompt.style.display = 'none';
+    if (typeof updateCardStyleUI === 'function') updateCardStyleUI();
+    showToast(design === 'original' ? '🎨 Old UI selected' : '🎨 New UI activated — enjoy!');
+  }
+  if ($btnTryNewUi) $btnTryNewUi.addEventListener('click', () => chooseUiDesign('new'));
+  if ($btnKeepOldUi) $btnKeepOldUi.addEventListener('click', () => chooseUiDesign('original'));
 })();

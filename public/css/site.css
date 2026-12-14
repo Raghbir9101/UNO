@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   Play UNO Free — "Kinetic" Site Styles
+   Playunofree — "Kinetic" Site Styles
    Ink-black stage lit by a slow-moving aurora of the four UNO
    colors. Big expressive type, frosted surfaces with light-catching
    edges, and motion everywhere it earns its place: cards that deal,
@@ -206,7 +206,18 @@ a:hover { color: #fff; }
 .nav-logo:hover .logo-u { transform: rotate(-16deg) translate(-3px, -2px); }
 .nav-logo:hover .logo-n { transform: translateY(-6px); }
 .nav-logo:hover .logo-o { transform: rotate(16deg) translate(3px, -2px); }
-.nav-logo-text { color: var(--fg-2); font-weight: 600; font-size: 0.95rem; margin-left: 8px; letter-spacing: -0.01em; }
+.nav-logo .logo-u::after, .nav-logo .logo-n::after, .nav-logo .logo-o::after,
+.footer-logo .logo-u::after, .footer-logo .logo-n::after, .footer-logo .logo-o::after {
+  content: ''; width: 48%; height: 64%; border-radius: 50%;
+  background: rgba(255,255,255,0.92); transform: rotate(28deg);
+}
+.nav-logo-text { color: #fff; font-weight: 700; font-size: 1.05rem; margin-left: 9px; letter-spacing: -0.02em; }
+.nav-logo .logo-badge, .footer-logo .logo-badge {
+  width: 40px; height: 40px; flex: none;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.4));
+  transition: transform var(--dur-2) var(--ease-spring);
+}
+.nav-logo:hover .logo-badge, .footer-logo:hover .logo-badge { transform: rotate(-8deg) scale(1.08); }
 
 .nav-menu { display: flex; align-items: center; gap: 2px; position: relative; }
 .nav-link {
@@ -516,11 +527,12 @@ a:hover { color: #fff; }
 .uno-card--wild .uno-card-face::before {
   background: #15121f;
 }
+@property --wild-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 .uno-card--wild .uno-card-oval {
-  background: conic-gradient(var(--uno-red) 0 25%, var(--uno-yellow) 0 50%, var(--uno-green) 0 75%, var(--uno-blue) 0);
+  background: conic-gradient(from var(--wild-a), var(--uno-red) 0 25%, var(--uno-yellow) 0 50%, var(--uno-green) 0 75%, var(--uno-blue) 0);
   animation: wildSpin 8s linear infinite;
 }
-@keyframes wildSpin { from { transform: rotate(28deg); } to { transform: rotate(388deg); } }
+@keyframes wildSpin { to { --wild-a: 360deg; } }
 .uno-card--wild .uno-card-pip { color: #fff; text-shadow: 0 2px 10px rgba(0,0,0,0.5); font-size: 46px; }
 
 /* Fan positions */
@@ -1025,13 +1037,13 @@ a:hover { color: #fff; }
 /* Giant outlined wordmark at the bottom of every page */
 .footer-wordmark {
   font-family: var(--font-display); font-weight: 800; text-align: center;
-  font-size: clamp(4rem, 17vw, 15rem); line-height: 0.8; letter-spacing: -0.06em;
-  margin: 10px 0 -0.12em; user-select: none; pointer-events: none;
-  color: transparent; -webkit-text-stroke: 1px rgba(255,255,255,0.1);
+  font-size: clamp(2.5rem, 11vw, 8.5rem); line-height: 1.2; letter-spacing: -0.02em;
+  margin: 10px 0 16px; user-select: none; pointer-events: none;
+  color: transparent;
   background: linear-gradient(90deg, var(--uno-red), var(--uno-yellow), var(--uno-green), var(--uno-blue));
   background-size: 300% 100%;
   -webkit-background-clip: text; background-clip: text;
-  -webkit-text-fill-color: rgba(7, 6, 14, 0.92);
+  -webkit-text-fill-color: rgba(7, 6, 14, 0.78);
   animation: gradientPan 10s ease-in-out infinite alternate;
 }
 @media (max-width: 900px) {

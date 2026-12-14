@@ -122,15 +122,22 @@ module.exports = {
     max: 2000,
     dailyCap: 5000,       // max total coins a player can send per IST day
     requireAuth: true,    // sender must be signed in (reduces alt-account abuse)
+    minGamesPlayed: 5,    // fresh accounts can't just forward their welcome bonus
   },
 
+  // One-time coin grant the first time an account signs in.
+  WELCOME_BONUS: 300,
+
+  // One shop cosmetic is discounted each IST day (same item for everyone).
+  DAILY_DEAL: { discountPct: 40 },
+
   // ── Season pass / VIP track ──────────────────────────────────────────────────
-  // A rolling season; players earn season XP from games and claim tier rewards.
+  // Seasons roll over automatically every calendar month (IST); the id/name/end
+  // date are derived by the engine, so a season can never silently expire.
   // `vipMultiplier` scales coin earnings while a VIP pass is active.
   SEASON: {
-    id: '2026-S1',
-    name: 'Neon Season',
-    endsAt: Date.parse('2026-12-01T00:00:00Z'),
+    names: ['Frost', 'Heartbreaker', 'Bloom', 'Wildfire', 'Neon', 'Monsoon',
+      'Thunder', 'Solar', 'Harvest', 'Phantom', 'Aurora', 'Royal Winter'],
     vipMultiplier: 2,
     // tier = { xp: cumulative season XP needed, coins, cosmetic, vipOnly }
     tiers: [
