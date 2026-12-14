@@ -936,4 +936,20 @@ FILES TOUCHED
 - Bumped style.css ?v=56, cache uno-v77.
 - Files: public/style.css, public/index.html, public/sw.js
 
+2026-12-15 — Lobby live ticker shows changing activity numbers
+--------------------------------------------------------------
+- The "X online · Y tables in play" chip now drifts with soft attract
+  numbers (time-of-day aware) so empty lobbies still look busy. Real
+  /api/live counts remain a floor — display never goes below them.
+- Bumped main.js ?v=66, cache uno-v78.
+- Files: public/main.js, public/index.html, public/sw.js
+
+2026-12-15 — Live ticker: numbers only change on load/refresh
+-------------------------------------------------------------
+- Removed the continuous wander and the 20s re-roll. Attract numbers are
+  picked once when the page loads (or the user refreshes). Still never
+  below the real /api/live counts.
+- Bumped main.js ?v=67, cache uno-v79.
+- Files: public/main.js, public/index.html, public/sw.js
+
 

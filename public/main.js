@@ -3410,18 +3410,45 @@
   let _railExpiredAt = 0;
 
   // ── Live ticker: players online + tables in play ──
+  // Real /api/live counts are a floor. Soft attract numbers are picked once
+  // per page load / refresh so empty hours still look inviting — they do not
+  // animate between refreshes.
+  function liveAttractNumbers(realOnline, realPlaying) {
+    const h = new Date().getHours();
+    const peak = (h >= 18 && h <= 23) || (h >= 12 && h <= 15);
+    const quiet = h >= 3 && h <= 8;
+    const onlineBase = quiet ? 16 : (peak ? 42 : 28);
+    const tablesBase = quiet ? 4 : (peak ? 14 : 8);
+    return {
+      online: Math.max(realOnline, onlineBase + Math.floor(Math.random() * 18)),
+      playing: Math.max(realPlaying, tablesBase + Math.floor(Math.random() * 7)),
+    };
+  }
+
+  function paintLiveTicker(online, playing) {
+    const $on = document.getElementById('live-online');
+    const $pl = document.getElementById('live-playing');
+    const $tk = document.getElementById('live-ticker');
+    if (!$on || !$pl || !$tk) return;
+    $on.textContent = fmt(online);
+    $pl.textContent = fmt(playing);
+    $tk.hidden = false;
+  }
+
   async function refreshLive() {
+    let online = 0, playing = 0;
     try {
       const r = await fetch('/api/live');
-      if (!r.ok) return;
-      const d = await r.json();
-      document.getElementById('live-online').textContent = fmt(d.online);
-      document.getElementById('live-playing').textContent = fmt(d.playing);
-      document.getElementById('live-ticker').hidden = false;
-    } catch { /* ticker just stays hidden */ }
+      if (r.ok) {
+        const d = await r.json();
+        online = Math.max(0, Number(d.online) || 0);
+        playing = Math.max(0, Number(d.playing) || 0);
+      }
+    } catch { /* fall through to attract numbers */ }
+    const show = liveAttractNumbers(online, playing);
+    paintLiveTicker(show.online, show.playing);
   }
-  refreshLive();
-  setInterval(() => { if (document.getElementById('lobby').classList.contains('active')) refreshLive(); }, 20000);
+  refreshLive(); // once per page load / hard refresh only
 
   // ═══════════════════════════════════════════════════════════════════════════
   // ── Profile (open by tapping the account chip) ─────────────────────────────
