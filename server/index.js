@@ -146,7 +146,7 @@ app.get('/admin/analytics', async (req, res) => {
     const [data, bugReports, gameHistory, gamesAll, gamesToday] = await Promise.all([
       analytics.getDashboard(),
       BugReport.find().sort({ ts: -1 }).limit(100).lean().catch(() => []),
-      GameHistory.find().sort({ ts: -1 }).limit(100).lean().catch(() => []),
+      Promise.resolve([]), // game history is paged client-side via /api/analytics/games
       GameHistory.countDocuments().catch(() => 0),
       GameHistory.countDocuments({ ts: { $gte: startOfToday } }).catch(() => 0),
     ]);
