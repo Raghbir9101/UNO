@@ -1,1106 +1,657 @@
 <%- include('partials/head') %>
+<%
+  // ── Server-side helpers & derived numbers ────────────────────────────────
+  const BASE = process.env.BASE_URL || 'https://playunofree.com';
+  const T = data.totals;
+  const num = (n) => Number(n || 0).toLocaleString('en-US');
+  const compact = (n) => Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(n || 0);
+  const ist = (d) => new Date(d).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true });
+  const shortDate = (d) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  const fmtDuration = (ms) => { const s = Math.round(ms / 1000); return Math.floor(s / 60) + 'm ' + String(s % 60).padStart(2, '0') + 's'; };
+  const fmtRules = (rules) => (rules && rules.length) ? rules : [];
+  const pct = (a, b) => b > 0 ? Math.round(a / b * 100) : 0;
+
+  const liveRooms = data.liveRooms || [];
+  const playingRooms = liveRooms.filter(r => r.status === 'playing');
+  const humansOnline = liveRooms.reduce((n, r) => n + r.players.filter(p => !p.isBot && p.connected).length, 0);
+  const gameHistory = data.gameHistory || [];
+  const bugReports = data.bugReports || [];
+
+  // Daily series (fill nothing — server already returns one row per day with data)
+  const daily = data.daily || [];
+  const maxDaily = Math.max(1, ...daily.map(d => d.count));
+  const dailyTotal = daily.reduce((s, d) => s + d.count, 0);
+  const dailyAvg = daily.length ? Math.round(dailyTotal / daily.length) : 0;
+  const niceMax = (() => { const p = Math.pow(10, Math.floor(Math.log10(maxDaily))); return Math.ceil(maxDaily / p) * p; })();
+
+  // Hourly (today, UTC buckets 0-23)
+  const hourMap = {}; (data.hourly || []).forEach(h => { hourMap[h._id] = h.count; });
+  const hours = Array.from({ length: 24 }, (_, h) => hourMap[h] || 0);
+  const maxHour = Math.max(1, ...hours);
+
+  // Devices
+  const devices = data.devices || [];
+  const devTotal = devices.reduce((s, d) => s + d.count, 0);
+  const devColors = ['var(--uno-blue)', 'var(--uno-green)', 'var(--uno-yellow)', 'var(--uno-violet)', 'var(--uno-red)'];
+  const RING_R = 54, RING_C = 2 * Math.PI * RING_R;
+
+  const topPages = data.topPages || [];
+  const topCountries = (data.topCountries || []).slice(0, 10);
+  const topCities = (data.topCities || []).slice(0, 10);
+  const topReferrers = (data.topReferrers || []).slice(0, 10);
+  const maxOf = (arr) => Math.max(1, ...arr.map(x => x.count));
+
+  // Combined visit feed
+  const humanVisits = (data.recent || []).map(v => ({ ...v, isBot: false }));
+  const botVisitsArray = Array.isArray(data.botVisits) ? data.botVisits.map(v => ({ ...v, isBot: true })) : [];
+  const allVisits = [...humanVisits, ...botVisitsArray].sort((a, b) => new Date(b.ts) - new Date(a.ts));
+
+  // Reusable ranked-list renderer
+  const rankList = (items, labelFn, hrefFn, color) => {
+    const mx = maxOf(items);
+    const sum = items.reduce((s, x) => s + x.count, 0);
+    return items.map((x, i) => {
+      const label = labelFn(x);
+      const href = hrefFn ? hrefFn(x) : null;
+      const w = Math.max(2, Math.round(x.count / mx * 100));
+      return '<li class="rank-row"><span class="rank-n">' + (i + 1) + '</span>' +
+        '<span class="rank-body"><span class="rank-top">' +
+        (href ? '<a class="rank-label" href="' + href.replace(/"/g, '&quot;') + '" target="_blank" rel="noopener">' : '<span class="rank-label">') +
+        label.replace(/&/g, '&amp;').replace(/</g, '&lt;') +
+        (href ? '</a>' : '</span>') +
+        '<span class="rank-val">' + num(x.count) + '<em>' + (sum ? Math.round(x.count / sum * 100) : 0) + '%</em></span></span>' +
+        '<span class="rank-bar"><i style="width:' + w + '%;background:' + color + '"></i></span></span></li>';
+    }).join('');
+  };
+%>
 <style>
-/* Data Viz Palette */
-:root {
-  --surface-1: #fcfcfb;
-  --page-plane: #f9f9f7;
-  --text-primary: #0b0b0b;
-  --text-secondary: #52514e;
-  --text-muted: #898781;
-  --gridline: #e1e0d9;
-  --baseline: #c3c2b7;
-  --border: rgba(11,11,11,0.10);
-  --series-1: #2a78d6;
-  --series-2: #1baf7a;
-  --series-3: #eda100;
-  --series-4: #008300;
-  --series-5: #4a3aa7;
-  --series-6: #e34948;
-  --series-7: #e87ba4;
-  --series-8: #eb6834;
-}
+/* ═══════════════════════════════════════════════════════════════════════════
+   Admin Analytics — "Kinetic" control room
+   Scoped under .an so nothing leaks into the rest of the site.
+   ═══════════════════════════════════════════════════════════════════════════ */
+.an { padding-top: calc(var(--nav-height) + 40px); padding-bottom: 96px; }
+.an .wrap { max-width: 1320px; margin: 0 auto; padding: 0 24px; position: relative; }
+.an * { min-width: 0; }
+.an a { color: inherit; }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --surface-1: #1a1a19;
-    --page-plane: #0d0d0d;
-    --text-primary: #ffffff;
-    --text-secondary: #c3c2b7;
-    --text-muted: #898781;
-    --gridline: #2c2c2a;
-    --baseline: #383835;
-    --border: rgba(255,255,255,0.10);
-    --series-1: #3987e5;
-    --series-2: #199e70;
-    --series-3: #c98500;
-    --series-4: #008300;
-    --series-5: #9085e9;
-    --series-6: #e66767;
-    --series-7: #d55181;
-    --series-8: #d95926;
-  }
-}
+/* ── Header ─────────────────────────────────────────────────────────────── */
+.an-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; margin-bottom: 28px; }
+.an-eyebrow { display: inline-flex; align-items: center; gap: 8px; font: 600 .72rem/1 var(--font-data); letter-spacing: .14em; text-transform: uppercase; color: var(--fg-2); margin-bottom: 14px; }
+.an-pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--uno-green); box-shadow: 0 0 0 0 rgba(31,224,160,.6); animation: anPulse 2s infinite; }
+@keyframes anPulse { 70% { box-shadow: 0 0 0 9px rgba(31,224,160,0); } 100% { box-shadow: 0 0 0 0 rgba(31,224,160,0); } }
+.an h1 { font-family: var(--font-display); font-size: clamp(2.2rem, 5vw, 3.4rem); font-weight: 800; letter-spacing: -.045em; line-height: 1; margin: 0; }
+.an h1 span { background: var(--hot-gradient); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.an-sub { color: var(--fg-2); margin: 12px 0 0; font-size: 1rem; max-width: 56ch; }
+.an-refresh { display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 999px; border: 1px solid var(--glass-border); background: var(--glass-bg); color: var(--fg-1); font: 600 .85rem var(--font-body); text-decoration: none; transition: border-color .2s, transform .2s var(--ease-spring); }
+.an-refresh:hover { border-color: var(--uno-blue); transform: translateY(-2px); }
 
-.analytics-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 16px;
-  margin-bottom: 32px;
-}
+/* ── Section nav ────────────────────────────────────────────────────────── */
+.an-tabs { position: sticky; top: calc(var(--nav-height) + 6px); z-index: 20; display: flex; gap: 6px; padding: 6px; margin-bottom: 32px; width: fit-content; max-width: 100%; overflow-x: auto; scrollbar-width: none; border: 1px solid var(--glass-border); border-radius: 999px; background: var(--glass-bg-strong); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+.an-tabs::-webkit-scrollbar { display: none; }
+.an-tabs a { flex: none; padding: 8px 16px; border-radius: 999px; font: 600 .82rem var(--font-body); color: var(--fg-2); text-decoration: none; transition: color .2s, background .2s; }
+.an-tabs a:hover { color: var(--fg-1); background: rgba(255,255,255,.06); }
+.an-tabs a.on { color: #fff; background: var(--uno-violet); }
 
-.stat-tile {
-  background: var(--surface-1);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 20px;
-  transition: transform 0.2s, box-shadow 0.2s;
-}
+/* ── Section scaffolding ────────────────────────────────────────────────── */
+.an-sec { margin-bottom: 52px; scroll-margin-top: calc(var(--nav-height) + 70px); }
+.an-sec-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+.an-sec-h h2 { margin: 0; padding: 0; font-family: var(--font-display); font-size: 1.45rem; font-weight: 800; letter-spacing: -.03em; color: var(--fg-1); }
+.an-sec-h h2::before { display: none; }
+.an-sec-h p { margin: 0; color: var(--fg-3); font-size: .85rem; }
 
-.stat-tile:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 16px rgba(0,0,0,0.1);
-}
+.card { position: relative; border: 1px solid var(--glass-border); border-radius: var(--radius-lg); background: var(--glass-bg); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: inset 0 1px 0 var(--glass-edge); padding: 22px; }
+.card-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.card-h h3 { margin: 0; font: 700 .95rem var(--font-display); letter-spacing: -.01em; color: var(--fg-1); }
+.card-h small { color: var(--fg-3); font: 500 .72rem var(--font-data); }
+.grid { display: grid; gap: 16px; }
+.g-4 { grid-template-columns: repeat(4, 1fr); }
+.g-3 { grid-template-columns: repeat(3, 1fr); }
+.g-2 { grid-template-columns: repeat(2, 1fr); }
+.g-main { grid-template-columns: 2fr 1fr; }
+@media (max-width: 1100px) { .g-4 { grid-template-columns: repeat(2, 1fr); } .g-3 { grid-template-columns: 1fr 1fr; } .g-main { grid-template-columns: 1fr; } }
+@media (max-width: 720px) { .g-3, .g-2 { grid-template-columns: 1fr; } .an .wrap { padding: 0 16px; } }
 
-.stat-label {
-  font-size: 0.75rem;
-  letter-spacing: 1px;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  margin-bottom: 8px;
-}
+/* ── KPI tiles ──────────────────────────────────────────────────────────── */
+.kpi { overflow: hidden; padding: 20px 22px 18px; transition: transform .3s var(--ease-spring), border-color .2s; }
+.kpi:hover { transform: translateY(-3px); border-color: rgba(176,171,201,.32); }
+.kpi::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 3px; background: var(--accent, var(--uno-blue)); opacity: .9; }
+.kpi::after { content: ''; position: absolute; right: -40px; top: -40px; width: 130px; height: 130px; border-radius: 50%; background: var(--accent, var(--uno-blue)); opacity: .09; filter: blur(8px); }
+.kpi-l { font: 600 .7rem var(--font-data); letter-spacing: .12em; text-transform: uppercase; color: var(--fg-3); display: flex; align-items: center; gap: 8px; }
+.kpi-v { font: 800 clamp(2rem, 3.4vw, 2.7rem)/1.05 var(--font-display); letter-spacing: -.04em; margin: 12px 0 6px; color: var(--fg-1); font-variant-numeric: tabular-nums; }
+.kpi-m { color: var(--fg-2); font-size: .85rem; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; font: 600 .72rem var(--font-data); background: rgba(255,255,255,.07); color: var(--fg-2); white-space: nowrap; }
+.chip.green { background: rgba(31,224,160,.14); color: var(--uno-green); }
+.chip.red { background: rgba(255,61,90,.14); color: var(--uno-red); }
+.chip.yellow { background: rgba(255,200,61,.14); color: var(--uno-yellow); }
+.chip.blue { background: rgba(61,123,255,.16); color: #8db0ff; }
+.chip.violet { background: rgba(155,92,255,.16); color: #c4a2ff; }
 
-.stat-value {
-  font-size: 2.5rem;
-  font-weight: 800;
-  color: var(--text-primary);
-  line-height: 1;
-  margin-bottom: 4px;
-}
+/* ── Live rooms ─────────────────────────────────────────────────────────── */
+.rooms { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+.room { display: flex; flex-direction: column; gap: 14px; padding: 18px; }
+.room-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.room-code { font: 700 1.25rem var(--font-data); letter-spacing: .08em; }
+.room-players { display: flex; flex-wrap: wrap; gap: 6px; }
+.pl { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 5px; border-radius: 999px; background: rgba(255,255,255,.06); font-size: .8rem; color: var(--fg-1); }
+.pl b { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font: 800 .65rem var(--font-body); color: #07060e; background: var(--c, var(--uno-blue)); }
+.pl.off { opacity: .4; text-decoration: line-through; }
+.pl.bot { color: var(--fg-2); }
+.room-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; font-size: .78rem; color: var(--fg-3); }
+.btn-join { padding: 7px 16px; border-radius: 999px; background: var(--uno-green); color: #07060e !important; font: 700 .8rem var(--font-body); text-decoration: none; transition: transform .2s var(--ease-spring); }
+.btn-join:hover { transform: translateY(-2px) scale(1.04); }
+.empty { text-align: center; padding: 44px 20px; color: var(--fg-3); font-size: .92rem; }
+.empty big { display: block; font-size: 1.8rem; margin-bottom: 8px; opacity: .7; }
 
-.stat-meta {
-  font-size: 0.85rem;
-  color: var(--text-secondary);
-}
+/* ── Charts ─────────────────────────────────────────────────────────────── */
+.bars { position: relative; height: 240px; display: flex; align-items: flex-end; gap: 6px; padding-left: 38px; }
+.bars .grid-line { position: absolute; left: 38px; right: 0; border-top: 1px dashed rgba(176,171,201,.13); pointer-events: none; }
+.bars .grid-line span { position: absolute; left: -38px; top: -8px; width: 32px; text-align: right; font: 500 .65rem var(--font-data); color: var(--fg-3); }
+.bar { position: relative; flex: 1; height: 100%; display: flex; align-items: flex-end; cursor: default; }
+.bar i { display: block; width: 100%; min-height: 3px; border-radius: 6px 6px 2px 2px; background: linear-gradient(180deg, var(--uno-blue), rgba(155,92,255,.55)); transform-origin: bottom; animation: anGrow .8s var(--ease-out) backwards; transition: filter .2s; }
+.bar:last-child i { background: var(--hot-gradient); }
+.bar:hover i { filter: brightness(1.3); }
+@keyframes anGrow { from { transform: scaleY(0); } }
+.bar .tip { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%) translateY(4px); padding: 6px 10px; border-radius: 8px; background: #0d0b19; border: 1px solid var(--glass-border); font: 600 .72rem var(--font-data); white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s; z-index: 5; }
+.bar .tip em { display: block; font-style: normal; color: var(--fg-3); font-weight: 500; }
+.bar:hover .tip { opacity: 1; transform: translateX(-50%); }
+.bar-x { display: flex; gap: 6px; padding-left: 38px; margin-top: 10px; }
+.bar-x span { flex: 1; text-align: center; font: 500 .62rem var(--font-data); color: var(--fg-3); white-space: nowrap; overflow: visible; }
+.bars.sm { height: 110px; gap: 3px; padding-left: 0; }
+.bars.sm .bar i { background: linear-gradient(180deg, var(--uno-yellow), rgba(255,61,90,.55)); border-radius: 3px 3px 1px 1px; }
+.bar-x.sm { padding-left: 0; gap: 3px; }
+.chart-foot { display: flex; gap: 22px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--glass-border); font-size: .82rem; color: var(--fg-2); flex-wrap: wrap; }
+.chart-foot b { color: var(--fg-1); font-family: var(--font-data); }
 
-.chart-card {
-  background: var(--surface-1);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 24px;
-  margin-bottom: 24px;
-}
+.donut-wrap { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; justify-content: center; }
+.donut { position: relative; width: 150px; height: 150px; flex: none; }
+.donut svg { transform: rotate(-90deg); }
+.donut circle { fill: none; stroke-width: 16; }
+.donut .trk { stroke: rgba(255,255,255,.06); }
+.donut .seg { transition: stroke-width .2s; }
+.donut .seg:hover { stroke-width: 20; }
+.donut-mid { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+.donut-mid b { font: 800 1.6rem var(--font-display); letter-spacing: -.03em; }
+.donut-mid small { font: 500 .65rem var(--font-data); color: var(--fg-3); text-transform: uppercase; letter-spacing: .1em; }
+.legend { flex: 1; min-width: 150px; display: grid; gap: 10px; }
+.lg { display: flex; align-items: center; gap: 10px; font-size: .86rem; }
+.lg i { width: 10px; height: 10px; border-radius: 3px; flex: none; background: var(--c); }
+.lg span { flex: 1; text-transform: capitalize; color: var(--fg-1); }
+.lg b { font: 600 .8rem var(--font-data); color: var(--fg-2); }
 
-.chart-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-}
+/* ── Ranked lists ───────────────────────────────────────────────────────── */
+.rank { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.rank-row { display: flex; align-items: flex-start; gap: 12px; }
+.rank-n { flex: none; width: 22px; padding-top: 2px; font: 600 .72rem var(--font-data); color: var(--fg-3); text-align: right; }
+.rank-body { flex: 1; display: block; }
+.rank-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 7px; }
+.rank-label { font-size: .88rem; color: var(--fg-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: none; }
+a.rank-label:hover { color: var(--uno-blue); text-decoration: underline; }
+.rank-val { flex: none; font: 700 .85rem var(--font-data); color: var(--fg-1); }
+.rank-val em { font-style: normal; font-weight: 500; color: var(--fg-3); margin-left: 8px; font-size: .72rem; }
+.rank-bar { display: block; height: 5px; border-radius: 3px; background: rgba(255,255,255,.06); overflow: hidden; }
+.rank-bar i { display: block; height: 100%; border-radius: 3px; animation: anSlide .9s var(--ease-out) backwards; transform-origin: left; }
+@keyframes anSlide { from { transform: scaleX(0); } }
 
-.chart-title {
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: var(--text-primary);
-  margin: 0;
-}
+/* ── Tables ─────────────────────────────────────────────────────────────── */
+.tbl-wrap { overflow-x: auto; border-radius: var(--radius-md); }
+.tbl { width: 100%; border-collapse: collapse; font-size: .85rem; }
+.tbl th { padding: 10px 14px; text-align: left; font: 600 .66rem var(--font-data); letter-spacing: .12em; text-transform: uppercase; color: var(--fg-3); border-bottom: 1px solid var(--glass-border); white-space: nowrap; user-select: none; }
+.tbl th.sortable { cursor: pointer; }
+.tbl th.sortable:hover { color: var(--fg-1); }
+.tbl th.sortable::after { content: ' ↕'; opacity: .35; }
+.tbl th.sort-asc::after { content: ' ↑'; opacity: 1; color: var(--uno-yellow); }
+.tbl th.sort-desc::after { content: ' ↓'; opacity: 1; color: var(--uno-yellow); }
+.tbl td { padding: 12px 14px; border-bottom: 1px solid rgba(176,171,201,.07); color: var(--fg-1); vertical-align: middle; }
+.tbl tbody tr { transition: background .15s; }
+.tbl tbody tr:hover { background: rgba(255,255,255,.035); }
+.tbl tbody tr:last-child td { border-bottom: 0; }
+.tbl .mono { font-family: var(--font-data); font-size: .78rem; color: var(--fg-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tbl .path { color: var(--uno-blue); text-decoration: none; }
+.tbl .path:hover { text-decoration: underline; }
+.tbl .clip { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg-2); }
+.tbl tr.bot-row td { opacity: .55; }
+.tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.tag { padding: 2px 8px; border-radius: 6px; font: 500 .68rem var(--font-data); background: rgba(155,92,255,.14); color: #c4a2ff; }
+.tag.none { background: none; color: var(--fg-3); padding-left: 0; }
+.bot-badge { margin-left: 6px; padding: 1px 6px; border-radius: 4px; font: 700 .6rem var(--font-data); letter-spacing: .06em; background: rgba(255,200,61,.16); color: var(--uno-yellow); }
+.winner { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
+.winner::before { content: '🏆'; font-size: .9rem; }
 
-.filters-bar {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-bottom: 24px;
-  padding: 16px;
-  background: var(--page-plane);
-  border-radius: 8px;
-}
+/* ── Visits toolbar & pagination ────────────────────────────────────────── */
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+.field { position: relative; }
+.field input, .field select { height: 42px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--glass-border); background: rgba(7,6,14,.55); color: var(--fg-1); font: 500 .88rem var(--font-body); transition: border-color .2s, box-shadow .2s; }
+.field select { padding-right: 34px; cursor: pointer; }
+.field input:focus, .field select:focus { outline: none; border-color: var(--uno-violet); box-shadow: 0 0 0 3px rgba(155,92,255,.25); }
+.field.grow { flex: 1; min-width: 240px; }
+.field.grow input { width: 100%; padding-left: 40px; }
+.field.grow::before { content: ''; position: absolute; left: 15px; top: 50%; width: 11px; height: 11px; margin-top: -7px; border: 2px solid var(--fg-3); border-radius: 50%; pointer-events: none; }
+.field.grow::after { content: ''; position: absolute; left: 27px; top: 50%; width: 2px; height: 6px; margin-top: 3px; background: var(--fg-3); transform: rotate(-45deg); pointer-events: none; }
+.field option { background: #161327; }
+.pager { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 18px; flex-wrap: wrap; font-size: .84rem; color: var(--fg-2); }
+.pager-btns { display: flex; gap: 8px; }
+.btn { height: 38px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--glass-border); background: rgba(255,255,255,.05); color: var(--fg-1); font: 600 .82rem var(--font-body); cursor: pointer; transition: background .2s, border-color .2s; }
+.btn:hover:not(:disabled) { background: rgba(155,92,255,.22); border-color: var(--uno-violet); }
+.btn:disabled { opacity: .35; cursor: not-allowed; }
 
-.filter-group {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
+/* ── Bug reports ────────────────────────────────────────────────────────── */
+.bugs { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
+.bug { display: flex; flex-direction: column; gap: 12px; }
+.bug-h { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+.bug-who { font-weight: 700; font-size: .92rem; }
+.bug-who a { display: block; font-weight: 500; font-size: .78rem; color: var(--uno-blue); text-decoration: none; }
+.bug-msg { white-space: pre-wrap; word-break: break-word; font-size: .9rem; line-height: 1.55; color: var(--fg-1); }
+.bug-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
+.bug-meta .chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 
-.filter-label {
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  color: var(--text-muted);
-  font-weight: 600;
-}
-
-.filter-select, .filter-input {
-  padding: 8px 12px;
-  border: 1px solid var(--baseline);
-  border-radius: 6px;
-  background: var(--surface-1);
-  color: var(--text-primary);
-  font-size: 0.9rem;
-  min-width: 160px;
-}
-
-.filter-select:focus, .filter-input:focus {
-  outline: 2px solid var(--series-1);
-  outline-offset: 2px;
-}
-
-.line-chart {
-  position: relative;
-  height: 280px;
-  margin-bottom: 16px;
-}
-
-.chart-canvas {
-  display: flex;
-  align-items: flex-end;
-  gap: 4px;
-  height: 100%;
-  position: relative;
-}
-
-.chart-bar {
-  flex: 1;
-  background: linear-gradient(180deg, var(--series-1), var(--series-6));
-  border-radius: 4px 4px 0 0;
-  min-width: 6px;
-  cursor: pointer;
-  transition: opacity 0.2s;
-  position: relative;
-}
-
-.chart-bar:hover {
-  opacity: 0.8;
-}
-
-.chart-bar::after {
-  content: attr(data-value);
-  position: absolute;
-  bottom: 100%;
-  left: 50%;
-  transform: translateX(-50%);
-  background: rgba(0,0,0,0.9);
-  color: white;
-  padding: 4px 8px;
-  border-radius: 4px;
-  font-size: 0.75rem;
-  white-space: nowrap;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.2s;
-  z-index: 10;
-}
-
-.chart-bar:hover::after {
-  opacity: 1;
-}
-
-.chart-axis {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.7rem;
-  color: var(--text-muted);
-  margin-top: 8px;
-}
-
-.donut-chart {
-  display: flex;
-  align-items: center;
-  gap: 32px;
-  flex-wrap: wrap;
-}
-
-.donut-svg {
-  flex-shrink: 0;
-}
-
-.donut-legend {
-  flex: 1;
-  min-width: 200px;
-}
-
-.legend-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 12px;
-}
-
-.legend-color {
-  width: 32px;
-  height: 20px;
-  border-radius: 4px;
-  flex-shrink: 0;
-}
-
-.legend-label {
-  flex: 1;
-  font-size: 0.9rem;
-  color: var(--text-primary);
-  text-transform: capitalize;
-}
-
-.legend-value {
-  font-weight: 700;
-  font-size: 0.95rem;
-  color: var(--text-primary);
-}
-
-.data-table-wrapper {
-  overflow-x: auto;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  margin-bottom: 16px;
-}
-
-.data-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.875rem;
-}
-
-.data-table thead {
-  background: var(--page-plane);
-  position: sticky;
-  top: 0;
-  z-index: 5;
-}
-
-.data-table th {
-  padding: 12px 16px;
-  text-align: left;
-  font-weight: 600;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  font-size: 0.75rem;
-  letter-spacing: 0.5px;
-  border-bottom: 2px solid var(--baseline);
-  cursor: pointer;
-  user-select: none;
-}
-
-.data-table th:hover {
-  background: var(--surface-1);
-}
-
-.data-table th.sortable::after {
-  content: ' ↕';
-  opacity: 0.3;
-}
-
-.data-table th.sort-asc::after {
-  content: ' ↑';
-  opacity: 1;
-}
-
-.data-table th.sort-desc::after {
-  content: ' ↓';
-  opacity: 1;
-}
-
-.data-table td {
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--gridline);
-  color: var(--text-primary);
-}
-
-.data-table tbody tr:hover {
-  background: var(--page-plane);
-}
-
-.data-table tbody tr.bot-row {
-  opacity: 0.6;
-  background: repeating-linear-gradient(
-    45deg,
-    transparent,
-    transparent 10px,
-    rgba(139,147,168,0.05) 10px,
-    rgba(139,147,168,0.05) 20px
-  );
-}
-
-.data-table tbody tr.bot-row td {
-  font-style: italic;
-}
-
-.bot-badge {
-  display: inline-block;
-  padding: 2px 6px;
-  background: var(--text-muted);
-  color: var(--surface-1);
-  border-radius: 3px;
-  font-size: 0.65rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  margin-left: 6px;
-  font-style: normal;
-}
-
-.data-table a.join-btn {
-  display: inline-block;
-  padding: 5px 12px;
-  background: var(--series-2);
-  color: #fff;
-  border: 1px solid var(--series-2);
-  border-radius: 6px;
-  font-size: 0.8rem;
-  font-weight: 700;
-  text-decoration: none;
-  white-space: nowrap;
-  transition: opacity 0.15s;
-}
-
-.data-table a.join-btn:hover {
-  opacity: 0.85;
-  text-decoration: none;
-}
-
-.data-table .metric-cell {
-  font-family: 'Consolas', 'Monaco', monospace;
-  font-variant-numeric: tabular-nums;
-}
-
-.data-table a {
-  color: var(--series-1);
-  text-decoration: none;
-  transition: opacity 0.2s;
-}
-
-.data-table a:hover {
-  opacity: 0.7;
-  text-decoration: underline;
-}
-
-.pagination {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 8px;
-  margin-top: 24px;
-}
-
-.pagination button {
-  padding: 8px 14px;
-  border: 1px solid var(--baseline);
-  background: var(--surface-1);
-  color: var(--text-primary);
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 0.875rem;
-  transition: all 0.2s;
-}
-
-.pagination button:hover:not(:disabled) {
-  background: var(--series-1);
-  color: white;
-  border-color: var(--series-1);
-}
-
-.pagination button:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.pagination .page-info {
-  padding: 0 12px;
-  font-size: 0.875rem;
-  color: var(--text-secondary);
-}
-
-@media (max-width: 768px) {
-  .analytics-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .stat-value {
-    font-size: 2rem;
-  }
-
-  .donut-chart {
-    flex-direction: column;
-  }
-
-  .filters-bar {
-    flex-direction: column;
-  }
-
-  .filter-select, .filter-input {
-    width: 100%;
-  }
-}
+@media (prefers-reduced-motion: reduce) { .an *, .an *::before, .an *::after { animation: none !important; transition: none !important; } }
 </style>
 
-<main id="main-content" class="content-page">
-  <div class="container" style="max-width:1400px;">
-    <h1>📈 Site Analytics</h1>
-    <p class="page-subtitle" style="margin-bottom:32px;">Human traffic only — bot/crawler hits are counted separately below.</p>
+<main id="main-content" class="an">
+  <div class="wrap">
 
-    <!-- Search Filter -->
-    <div class="filters-bar">
-      <div class="filter-group">
-        <label class="filter-label">Search Visits</label>
-        <input type="text" class="filter-input" id="pathSearch" placeholder="Search by path, player, location, IP, or device...">
+    <!-- ── Header ── -->
+    <header class="an-head">
+      <div>
+        <div class="an-eyebrow"><span class="an-pulse"></span> Admin · Live data</div>
+        <h1>Site <span>Analytics</span></h1>
+        <p class="an-sub">Human traffic only — crawler hits are tracked separately and can be toggled in the visit log.</p>
       </div>
-      <div class="filter-group">
-        <label class="filter-label">Device Filter</label>
-        <select class="filter-select" id="deviceFilter">
-          <option value="all">All Devices</option>
-          <option value="mobile">Mobile</option>
-          <option value="desktop">Desktop</option>
-          <option value="tablet">Tablet</option>
-          <option value="bot">Bots Only</option>
-        </select>
-      </div>
-      <div class="filter-group">
-        <label class="filter-label">Location Filter</label>
-        <select class="filter-select" id="locationFilter">
-          <option value="all">All Locations</option>
-        </select>
-      </div>
-      <div class="filter-group">
-        <label class="filter-label">View Mode</label>
-        <select class="filter-select" id="viewMode">
-          <option value="human">Human Traffic Only</option>
-          <option value="all">All Traffic (+ Bots)</option>
-          <option value="bots">Bots Only</option>
-        </select>
-      </div>
-    </div>
+      <a class="an-refresh" href="" id="refreshBtn">↻ Refresh</a>
+    </header>
 
-    <!-- Stat Tiles -->
-    <div class="analytics-grid">
-      <div class="stat-tile">
-        <div class="stat-label">Today</div>
-        <div class="stat-value"><%= data.totals.visitsToday.toLocaleString() %></div>
-        <div class="stat-meta"><%= data.totals.uniqToday.toLocaleString() %> unique visitors</div>
-      </div>
+    <nav class="an-tabs" aria-label="Sections">
+      <a href="#overview" class="on">Overview</a>
+      <a href="#live">Live &amp; Games</a>
+      <a href="#traffic">Traffic</a>
+      <a href="#audience">Audience</a>
+      <a href="#visits">Visit log</a>
+      <a href="#bugs">Bug reports<% if (bugReports.length) { %> (<%= bugReports.length %>)<% } %></a>
+    </nav>
 
-      <div class="stat-tile">
-        <div class="stat-label">Last 7 Days</div>
-        <div class="stat-value"><%= data.totals.visits7d.toLocaleString() %></div>
-        <div class="stat-meta"><%= data.totals.uniq7d.toLocaleString() %> unique visitors</div>
-      </div>
-
-      <div class="stat-tile">
-        <div class="stat-label">Last 30 Days</div>
-        <div class="stat-value"><%= data.totals.visits30d.toLocaleString() %></div>
-        <div class="stat-meta"><%= data.totals.uniq30d.toLocaleString() %> unique visitors</div>
-      </div>
-
-      <div class="stat-tile">
-        <div class="stat-label">All Time</div>
-        <div class="stat-value"><%= data.totals.visitsAll.toLocaleString() %></div>
-        <div class="stat-meta">page views</div>
-      </div>
-    </div>
-
-    <!-- Games: live + totals -->
-    <%
-    const liveRooms = data.liveRooms || [];
-    const playingRooms = liveRooms.filter(r => r.status === 'playing');
-    const humansOnline = liveRooms.reduce((n, r) => n + r.players.filter(p => !p.isBot && p.connected).length, 0);
-    const fmtDuration = (ms) => {
-      const s = Math.round(ms / 1000);
-      return Math.floor(s / 60) + 'm ' + (s % 60) + 's';
-    };
-    const fmtRules = (rules) => (rules && rules.length) ? rules.join(', ') : '—';
-    %>
-    <div class="analytics-grid">
-      <div class="stat-tile">
-        <div class="stat-label">🟢 Live Rooms</div>
-        <div class="stat-value"><%= liveRooms.length %></div>
-        <div class="stat-meta"><%= playingRooms.length %> mid-game, <%= liveRooms.length - playingRooms.length %> in lobby</div>
-      </div>
-      <div class="stat-tile">
-        <div class="stat-label">Players Online</div>
-        <div class="stat-value"><%= humansOnline %></div>
-        <div class="stat-meta">connected humans (bots excluded)</div>
-      </div>
-      <div class="stat-tile">
-        <div class="stat-label">Games Today</div>
-        <div class="stat-value"><%= data.gamesToday.toLocaleString() %></div>
-        <div class="stat-meta">finished games since midnight</div>
-      </div>
-      <div class="stat-tile">
-        <div class="stat-label">Games All Time</div>
-        <div class="stat-value"><%= data.gamesAll.toLocaleString() %></div>
-        <div class="stat-meta">finished games (180-day retention)</div>
-      </div>
-    </div>
-
-    <!-- Live Rooms -->
-    <div class="chart-card">
-      <div class="chart-header">
-        <h2 class="chart-title">🎮 Live Rooms (right now)</h2>
-      </div>
-      <div class="data-table-wrapper">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>Room</th>
-              <th>Status</th>
-              <th>Players</th>
-              <th>Spectators</th>
-              <th>Rules</th>
-              <th>Visibility</th>
-              <th>Created</th>
-              <th>Join</th>
-            </tr>
-          </thead>
-          <tbody>
-            <% if (liveRooms.length) { %>
-              <% liveRooms.forEach(function(r) { %>
-                <tr>
-                  <td class="metric-cell"><%= r.code %></td>
-                  <td><%= r.status === 'playing' ? '▶️ Playing' : '🕐 Lobby' %></td>
-                  <td>
-                    <% r.players.forEach(function(p, i) { %><%= i ? ', ' : '' %><span style="<%= p.connected ? '' : 'opacity:0.45; text-decoration:line-through;' %>"><%= p.nickname %></span><% if (p.isBot) { %><span class="bot-badge">BOT</span><% } %><% }); %>
-                  </td>
-                  <td class="metric-cell"><%= r.spectators || '—' %></td>
-                  <td><%= fmtRules(r.rules) %></td>
-                  <td><%= r.isPrivate ? '🔒 Private' : '🌐 Public' %></td>
-                  <td class="metric-cell" style="white-space: nowrap;"><%= new Date(r.createdAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) %></td>
-                  <td><a class="join-btn" href="/play?room=<%= encodeURIComponent(r.code) %>" target="_blank" rel="noopener">Join →</a></td>
-                </tr>
-              <% }); %>
-            <% } else { %>
-              <tr><td colspan="8" style="text-align: center; padding: 40px; color: var(--text-muted);">No rooms open right now.</td></tr>
-            <% } %>
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <!-- Game History -->
-    <div class="chart-card">
-      <div class="chart-header">
-        <h2 class="chart-title">🏁 Game History (latest 100)</h2>
-      </div>
-      <div class="data-table-wrapper">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>Finished</th>
-              <th>Room</th>
-              <th>Winner</th>
-              <th>Players</th>
-              <th>Duration</th>
-              <th>Rules</th>
-            </tr>
-          </thead>
-          <tbody>
-            <% const gameHistory = data.gameHistory || []; %>
-            <% if (gameHistory.length) { %>
-              <% gameHistory.forEach(function(g) { %>
-                <tr>
-                  <td class="metric-cell" style="white-space: nowrap;"><%= new Date(g.ts).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) %></td>
-                  <td class="metric-cell"><%= g.roomCode %> <%= g.isPrivate ? '🔒' : '' %></td>
-                  <td>
-                    <strong><%= g.winnerName %></strong>
-                    <% if (g.winnerIsBot) { %><span class="bot-badge">BOT</span><% } %>
-                  </td>
-                  <td style="max-width: 340px;">
-                    <span class="metric-cell"><%= g.humanCount %>👤<%= g.botCount ? ' + ' + g.botCount + '🤖' : '' %></span> —
-                    <% (g.players || []).forEach(function(p, i) { %><%= i ? ', ' : '' %><%= p.nickname %><% }); %>
-                  </td>
-                  <td class="metric-cell"><%= fmtDuration(g.durationMs || 0) %></td>
-                  <td><%= fmtRules(g.rules) %></td>
-                </tr>
-              <% }); %>
-            <% } else { %>
-              <tr><td colspan="6" style="text-align: center; padding: 40px; color: var(--text-muted);">No finished games recorded yet. Every game that ends from now on will appear here.</td></tr>
-            <% } %>
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <!-- Daily Visits Line Chart -->
-    <div class="chart-card">
-      <div class="chart-header">
-        <h2 class="chart-title">Daily Visits (14 days)</h2>
-      </div>
-      <div class="line-chart">
-        <div class="chart-canvas">
-          <% const maxDaily = Math.max(1, ...data.daily.map(d => d.count)); %>
-          <% data.daily.forEach(function(d) {
-            const height = Math.max(4, Math.round(d.count / maxDaily * 100));
-            const date = new Date(d._id).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-          %>
-            <div class="chart-bar"
-                 style="height: <%= height %>%;"
-                 data-value="<%= d.count %> visits"
-                 data-date="<%= date %>"
-                 title="<%= date %>: <%= d.count %>"></div>
-          <% }); %>
+    <!-- ══ OVERVIEW ══ -->
+    <section class="an-sec" id="overview">
+      <div class="grid g-4">
+        <div class="card kpi" style="--accent: var(--uno-blue)">
+          <div class="kpi-l">Today</div>
+          <div class="kpi-v"><%= num(T.visitsToday) %></div>
+          <div class="kpi-m"><span class="chip blue"><%= num(T.uniqToday) %> unique</span></div>
+        </div>
+        <div class="card kpi" style="--accent: var(--uno-green)">
+          <div class="kpi-l">Last 7 days</div>
+          <div class="kpi-v"><%= num(T.visits7d) %></div>
+          <div class="kpi-m"><span class="chip green"><%= num(T.uniq7d) %> unique</span></div>
+        </div>
+        <div class="card kpi" style="--accent: var(--uno-yellow)">
+          <div class="kpi-l">Last 30 days</div>
+          <div class="kpi-v"><%= num(T.visits30d) %></div>
+          <div class="kpi-m"><span class="chip yellow"><%= num(T.uniq30d) %> unique</span></div>
+        </div>
+        <div class="card kpi" style="--accent: var(--uno-violet)">
+          <div class="kpi-l">All time</div>
+          <div class="kpi-v"><%= num(T.visitsAll) %></div>
+          <div class="kpi-m"><span class="chip violet">page views</span></div>
         </div>
       </div>
-      <div class="chart-axis">
-        <span><%= data.daily[0] ? new Date(data.daily[0]._id).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '' %></span>
-        <span><%= data.daily.length ? new Date(data.daily[data.daily.length-1]._id).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '' %></span>
+      <div class="grid g-4" style="margin-top:16px">
+        <div class="card kpi" style="--accent: var(--uno-green)">
+          <div class="kpi-l"><span class="an-pulse"></span> Live rooms</div>
+          <div class="kpi-v"><%= liveRooms.length %></div>
+          <div class="kpi-m"><%= playingRooms.length %> mid-game · <%= liveRooms.length - playingRooms.length %> lobby</div>
+        </div>
+        <div class="card kpi" style="--accent: var(--uno-blue)">
+          <div class="kpi-l">Players online</div>
+          <div class="kpi-v"><%= humansOnline %></div>
+          <div class="kpi-m">connected humans</div>
+        </div>
+        <div class="card kpi" style="--accent: var(--uno-red)">
+          <div class="kpi-l">Games today</div>
+          <div class="kpi-v"><%= num(data.gamesToday) %></div>
+          <div class="kpi-m"><%= num(data.gamesAll) %> all time</div>
+        </div>
+        <div class="card kpi" style="--accent: var(--uno-yellow)">
+          <div class="kpi-l">Bounce rate · 30d</div>
+          <div class="kpi-v"><%= T.bounceRate %>%</div>
+          <div class="kpi-m"><span class="chip"><%= compact(T.botHits30d) %> bot hits filtered</span></div>
+        </div>
       </div>
-    </div>
+    </section>
 
-    <!-- Device Breakdown Donut Chart -->
-    <div class="chart-card">
-      <div class="chart-header">
-        <h2 class="chart-title">Device Breakdown (30 days)</h2>
-      </div>
-      <div class="donut-chart">
-        <svg class="donut-svg" width="200" height="200" viewBox="0 0 200 200">
-          <%
-          const total = data.devices.reduce((sum, d) => sum + d.count, 0);
-          let currentAngle = -90;
-          const colors = ['--series-1', '--series-2', '--series-3', '--series-4', '--series-5'];
-          %>
-          <% data.devices.forEach((device, i) => {
-            const percentage = device.count / total;
-            const angle = percentage * 360;
-            const endAngle = currentAngle + angle;
-            const largeArc = angle > 180 ? 1 : 0;
-
-            const startX = 100 + 70 * Math.cos(currentAngle * Math.PI / 180);
-            const startY = 100 + 70 * Math.sin(currentAngle * Math.PI / 180);
-            const endX = 100 + 70 * Math.cos(endAngle * Math.PI / 180);
-            const endY = 100 + 70 * Math.sin(endAngle * Math.PI / 180);
-
-            currentAngle = endAngle;
-          %>
-            <path d="M 100,100 L <%= startX %>,<%= startY %> A 70,70 0 <%= largeArc %>,1 <%= endX %>,<%= endY %> Z"
-                  fill="var(<%= colors[i % colors.length] %>)"
-                  opacity="0.9">
-              <title><%= device._id %>: <%= device.count %> (<%= (percentage * 100).toFixed(1) %>%)</title>
-            </path>
-          <% }); %>
-          <circle cx="100" cy="100" r="45" fill="var(--surface-1)" />
-        </svg>
-
-        <div class="donut-legend">
-          <% data.devices.forEach((device, i) => {
-            const percentage = (device.count / total * 100).toFixed(1);
-          %>
-            <div class="legend-item">
-              <div class="legend-color" style="background: var(<%= colors[i % colors.length] %>);"></div>
-              <span class="legend-label"><%= device._id %></span>
-              <span class="legend-value"><%= device.count %> (<%= percentage %>%)</span>
+    <!-- ══ LIVE & GAMES ══ -->
+    <section class="an-sec" id="live">
+      <div class="an-sec-h"><h2>Live rooms</h2><p>Snapshot of in-memory rooms right now</p></div>
+      <% if (liveRooms.length) { %>
+      <div class="rooms">
+        <% const avatarColors = ['var(--uno-blue)', 'var(--uno-green)', 'var(--uno-yellow)', 'var(--uno-red)', 'var(--uno-violet)']; %>
+        <% liveRooms.forEach(function(r) { %>
+          <div class="card room">
+            <div class="room-top">
+              <span class="room-code"><%= r.code %></span>
+              <span class="chip <%= r.status === 'playing' ? 'green' : 'yellow' %>"><%= r.status === 'playing' ? '▶ Playing' : '● Lobby' %></span>
             </div>
-          <% }); %>
-          <div class="legend-item">
-            <div class="legend-color" style="background: var(--text-muted); opacity: 0.3;"></div>
-            <span class="legend-label">Bot hits</span>
-            <span class="legend-value"><%= data.totals.botHits30d %></span>
+            <div class="room-players">
+              <% r.players.forEach(function(p, i) { %>
+                <span class="pl<%= p.connected ? '' : ' off' %><%= p.isBot ? ' bot' : '' %>" style="--c: <%= avatarColors[i % avatarColors.length] %>">
+                  <b><%= (p.nickname || '?').charAt(0).toUpperCase() %></b><%= p.nickname %><% if (p.isBot) { %> 🤖<% } %>
+                </span>
+              <% }); %>
+            </div>
+            <% if (r.rules && r.rules.length) { %>
+              <div class="tags"><% r.rules.forEach(function(rule) { %><span class="tag"><%= rule %></span><% }); %></div>
+            <% } %>
+            <div class="room-foot">
+              <span><%= r.isPrivate ? '🔒 Private' : '🌐 Public' %><%= r.spectators ? ' · ' + r.spectators + ' watching' : '' %> · <%= ist(r.createdAt) %></span>
+              <a class="btn-join" href="/play?room=<%= encodeURIComponent(r.code) %>" target="_blank" rel="noopener">Join →</a>
+            </div>
+          </div>
+        <% }); %>
+      </div>
+      <% } else { %>
+        <div class="card empty"><big>🃏</big>No rooms open right now.</div>
+      <% } %>
+
+      <div class="an-sec-h" style="margin-top:40px"><h2>Game history</h2><p>Latest <%= gameHistory.length %> finished games</p></div>
+      <div class="card" style="padding:8px 8px 4px">
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <thead><tr><th>Finished (IST)</th><th>Room</th><th>Winner</th><th>Players</th><th>Duration</th><th>Rules</th></tr></thead>
+            <tbody>
+              <% if (gameHistory.length) { gameHistory.forEach(function(g) { %>
+                <tr>
+                  <td class="mono"><%= ist(g.ts) %></td>
+                  <td class="mono"><%= g.roomCode %><%= g.isPrivate ? ' 🔒' : '' %></td>
+                  <td><span class="winner"><%= g.winnerName %></span><% if (g.winnerIsBot) { %><span class="bot-badge">BOT</span><% } %></td>
+                  <td>
+                    <span class="chip"><%= g.humanCount %> 👤<%= g.botCount ? ' + ' + g.botCount + ' 🤖' : '' %></span>
+                    <span class="clip" style="display:inline-block;max-width:260px;vertical-align:middle;margin-left:6px"><%= (g.players || []).map(p => p.nickname).join(', ') %></span>
+                  </td>
+                  <td class="mono"><%= fmtDuration(g.durationMs || 0) %></td>
+                  <td><% const rl = fmtRules(g.rules); if (rl.length) { %><div class="tags"><% rl.forEach(function(x) { %><span class="tag"><%= x %></span><% }); %></div><% } else { %><span class="tag none">—</span><% } %></td>
+                </tr>
+              <% }); } else { %>
+                <tr><td colspan="6"><div class="empty">No finished games recorded yet. Every game that ends from now on will appear here.</div></td></tr>
+              <% } %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ TRAFFIC ══ -->
+    <section class="an-sec" id="traffic">
+      <div class="an-sec-h"><h2>Traffic</h2><p>Human page views</p></div>
+      <div class="grid g-main">
+        <div class="card">
+          <div class="card-h"><h3>Daily visits</h3><small>last 14 days</small></div>
+          <% if (daily.length) { %>
+          <div class="bars" role="img" aria-label="Daily visits bar chart">
+            <% [1, .75, .5, .25].forEach(function(f) { %>
+              <div class="grid-line" style="top: <%= (1 - f) * 100 %>%"><span><%= compact(Math.round(niceMax * f)) %></span></div>
+            <% }); %>
+            <% daily.forEach(function(d, i) { %>
+              <div class="bar">
+                <div class="tip"><%= num(d.count) %> visits<em><%= shortDate(d._id) %></em></div>
+                <i style="height: <%= Math.max(1, d.count / niceMax * 100) %>%; animation-delay: <%= i * 40 %>ms"></i>
+              </div>
+            <% }); %>
+          </div>
+          <div class="bar-x">
+            <% daily.forEach(function(d, i) { %><span><%= (daily.length <= 8 || i % 2 === 0) ? shortDate(d._id) : '' %></span><% }); %>
+          </div>
+          <div class="chart-foot">
+            <span>Total <b><%= num(dailyTotal) %></b></span>
+            <span>Daily avg <b><%= num(dailyAvg) %></b></span>
+            <span>Peak <b><%= num(maxDaily) %></b></span>
+          </div>
+          <% } else { %><div class="empty">No visits in the last 14 days.</div><% } %>
+        </div>
+
+        <div class="card">
+          <div class="card-h"><h3>Devices</h3><small>last 30 days</small></div>
+          <% if (devTotal > 0) { %>
+          <div class="donut-wrap">
+            <div class="donut">
+              <svg viewBox="0 0 140 140" width="150" height="150" role="img" aria-label="Device breakdown">
+                <circle class="trk" cx="70" cy="70" r="<%= RING_R %>"/>
+                <% let off = 0; devices.forEach(function(d, i) {
+                  const len = d.count / devTotal * RING_C; %>
+                  <circle class="seg" cx="70" cy="70" r="<%= RING_R %>" stroke="<%= devColors[i % devColors.length] %>"
+                          stroke-dasharray="<%= Math.max(0, len - 2).toFixed(2) %> <%= RING_C.toFixed(2) %>" stroke-dashoffset="<%= (-off).toFixed(2) %>">
+                    <title><%= d._id %>: <%= num(d.count) %> (<%= pct(d.count, devTotal) %>%)</title>
+                  </circle>
+                <% off += len; }); %>
+              </svg>
+              <div class="donut-mid"><b><%= compact(devTotal) %></b><small>visits</small></div>
+            </div>
+            <div class="legend">
+              <% devices.forEach(function(d, i) { %>
+                <div class="lg" style="--c: <%= devColors[i % devColors.length] %>"><i></i><span><%= d._id || 'unknown' %></span><b><%= pct(d.count, devTotal) %>%</b></div>
+              <% }); %>
+              <div class="lg" style="--c: var(--fg-3)"><i></i><span>Bot hits</span><b><%= compact(T.botHits30d) %></b></div>
+            </div>
+          </div>
+          <% } else { %><div class="empty">No device data yet.</div><% } %>
+        </div>
+      </div>
+
+      <div class="grid g-2" style="margin-top:16px">
+        <div class="card">
+          <div class="card-h"><h3>Today by hour</h3><small>UTC · peak <%= hours.indexOf(maxHour) %>:00</small></div>
+          <div class="bars sm">
+            <% hours.forEach(function(c, h) { %>
+              <div class="bar"><div class="tip"><%= c %> visits<em><%= String(h).padStart(2, '0') %>:00 UTC</em></div><i style="height: <%= c ? Math.max(4, c / maxHour * 100) : 2 %>%; <%= c ? '' : 'opacity:.25;' %> animation-delay: <%= h * 20 %>ms"></i></div>
+            <% }); %>
+          </div>
+          <div class="bar-x sm"><% hours.forEach(function(c, h) { %><span><%= h % 6 === 0 ? String(h).padStart(2, '0') : '' %></span><% }); %></div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h3>Top referrers</h3><small>last 30 days</small></div>
+          <% if (topReferrers.length) { %>
+            <ul class="rank"><%- rankList(topReferrers, x => String(x._id), x => 'https://' + x._id, 'var(--uno-green)') %></ul>
+          <% } else { %><div class="empty">No external referrers yet.</div><% } %>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ AUDIENCE ══ -->
+    <section class="an-sec" id="audience">
+      <div class="an-sec-h"><h2>Pages &amp; audience</h2><p>Last 30 days</p></div>
+      <div class="grid g-3">
+        <div class="card" style="grid-column: span 1">
+          <div class="card-h"><h3>Top pages</h3><small><%= topPages.length %> paths</small></div>
+          <% if (topPages.length) { %>
+            <ul class="rank"><%- rankList(topPages.slice(0, 10), x => String(x._id), x => BASE + x._id, 'var(--uno-blue)') %></ul>
+          <% } else { %><div class="empty">No page data yet.</div><% } %>
+        </div>
+        <div class="card">
+          <div class="card-h"><h3>Top countries</h3><small><%= topCountries.length %> shown</small></div>
+          <% if (topCountries.length) { %>
+            <ul class="rank"><%- rankList(topCountries, x => String(x._id), null, 'var(--uno-yellow)') %></ul>
+          <% } else { %><div class="empty">No geo data yet.</div><% } %>
+        </div>
+        <div class="card">
+          <div class="card-h"><h3>Top cities</h3><small><%= topCities.length %> shown</small></div>
+          <% if (topCities.length) { %>
+            <ul class="rank"><%- rankList(topCities, x => x._id.city + ', ' + x._id.country, null, 'var(--uno-violet)') %></ul>
+          <% } else { %><div class="empty">No city data yet.</div><% } %>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ VISIT LOG ══ -->
+    <section class="an-sec" id="visits">
+      <div class="an-sec-h"><h2>Visit log</h2><p>Latest 500 human + 50 bot visits</p></div>
+      <div class="card">
+        <div class="toolbar">
+          <div class="field grow"><input type="search" id="pathSearch" placeholder="Search path, player, location, IP or device…" aria-label="Search visits"></div>
+          <div class="field"><select id="viewMode" aria-label="Traffic type">
+            <option value="human">Humans only</option>
+            <option value="all">Humans + bots</option>
+            <option value="bots">Bots only</option>
+          </select></div>
+          <div class="field"><select id="deviceFilter" aria-label="Device">
+            <option value="all">All devices</option>
+            <option value="mobile">Mobile</option>
+            <option value="desktop">Desktop</option>
+            <option value="tablet">Tablet</option>
+          </select></div>
+          <div class="field"><select id="locationFilter" aria-label="Location"><option value="all">All locations</option></select></div>
+        </div>
+
+        <div class="tbl-wrap">
+          <table class="tbl" id="recentVisitsTable">
+            <thead>
+              <tr>
+                <th class="sortable" data-sort="time">Time (IST)</th>
+                <th class="sortable" data-sort="path">Path</th>
+                <th class="sortable" data-sort="player">Player</th>
+                <th class="sortable" data-sort="location">Location</th>
+                <th class="sortable" data-sort="ip">IP</th>
+                <th class="sortable" data-sort="device">Device</th>
+                <th>Referrer</th>
+              </tr>
+            </thead>
+            <tbody id="recentVisitsBody">
+              <% if (allVisits.length) { allVisits.forEach(function(v) { %>
+                <tr class="<%= v.isBot ? 'bot-row' : '' %>" data-is-bot="<%= v.isBot ? 'true' : 'false' %>">
+                  <td class="mono" data-v="<%= new Date(v.ts).getTime() %>"><%= ist(v.ts) %></td>
+                  <td><a class="path" href="<%= BASE + v.path %>" target="_blank" rel="noopener"><%= v.path %></a></td>
+                  <td<% if (v.playerUid) { %> title="uid: <%= v.playerUid %>"<% } %>><%= v.playerName || '—' %></td>
+                  <td><%= [v.city, v.country].filter(Boolean).join(', ') || '—' %></td>
+                  <td class="mono"><%= v.ip || '—' %></td>
+                  <td style="text-transform:capitalize"><%= v.device %><% if (v.isBot) { %><span class="bot-badge">BOT</span><% } %></td>
+                  <td class="clip"><%= v.referer || '—' %></td>
+                </tr>
+              <% }); } else { %>
+                <tr><td colspan="7"><div class="empty">No visits recorded yet.</div></td></tr>
+              <% } %>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="pager">
+          <span id="filterInfo"></span>
+          <div class="pager-btns">
+            <button class="btn" id="prevPage" disabled>← Prev</button>
+            <span style="align-self:center">Page <b id="currentPage">1</b> / <span id="totalPages">1</span></span>
+            <button class="btn" id="nextPage" disabled>Next →</button>
           </div>
         </div>
       </div>
-    </div>
+    </section>
 
-    <!-- Top Pages Table -->
-    <div class="chart-card">
-      <div class="chart-header">
-        <h2 class="chart-title">Top Pages (30 days)</h2>
+    <!-- ══ BUG REPORTS ══ -->
+    <section class="an-sec" id="bugs">
+      <div class="an-sec-h"><h2>Bug reports</h2><p>Latest <%= bugReports.length %> from the contact form</p></div>
+      <% if (bugReports.length) { %>
+      <div class="bugs">
+        <% bugReports.forEach(function(b) { %>
+          <article class="card bug">
+            <div class="bug-h">
+              <div class="bug-who"><%= b.name || 'Anonymous' %><% if (b.email) { %><a href="mailto:<%= b.email %>"><%= b.email %></a><% } %></div>
+              <span class="chip"><%= ist(b.ts) %></span>
+            </div>
+            <div class="bug-msg"><%= b.message %></div>
+            <div class="bug-meta">
+              <% if (b.page) { %><span class="chip blue">📄 <%= b.page %></span><% } %>
+              <% if (b.userAgent) { %><span class="chip" title="<%= b.userAgent %>"><%= b.userAgent.length > 48 ? b.userAgent.slice(0, 48) + '…' : b.userAgent %></span><% } %>
+            </div>
+          </article>
+        <% }); %>
       </div>
-      <div class="data-table-wrapper">
-        <table class="data-table" id="pagesTable">
-          <thead>
-            <tr>
-              <th class="sortable" data-sort="path">Page</th>
-              <th class="sortable" data-sort="count">Visits</th>
-              <th class="sortable" data-sort="percentage">Percentage</th>
-            </tr>
-          </thead>
-          <tbody>
-            <% const totalPageViews = data.topPages.reduce((sum, p) => sum + p.count, 0); %>
-            <% data.topPages.forEach(function(p) {
-              const percentage = (p.count / totalPageViews * 100).toFixed(1);
-              const fullUrl = (process.env.BASE_URL || 'https://playunofree.com') + p._id;
-            %>
-              <tr>
-                <td><a href="<%= fullUrl %>" target="_blank" style="color: var(--series-1); text-decoration: none;"><%= fullUrl %></a></td>
-                <td class="metric-cell"><%= p.count.toLocaleString() %></td>
-                <td class="metric-cell"><%= percentage %>%</td>
-              </tr>
-            <% }); %>
-          </tbody>
-        </table>
-      </div>
-    </div>
+      <% } else { %>
+        <div class="card empty"><big>🐞</big>No bug reports yet. Reports from the /contact form will appear here.</div>
+      <% } %>
+    </section>
 
-    <!-- Countries & Cities Grid -->
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 24px; margin-bottom: 24px;">
-      <div class="chart-card">
-        <div class="chart-header">
-          <h2 class="chart-title">Top Countries (30 days)</h2>
-        </div>
-        <div class="data-table-wrapper">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Country</th>
-                <th style="text-align: right;">Visits</th>
-              </tr>
-            </thead>
-            <tbody>
-              <% data.topCountries.slice(0, 10).forEach(function(c) { %>
-                <tr>
-                  <td><%= c._id %></td>
-                  <td class="metric-cell" style="text-align: right;"><%= c.count.toLocaleString() %></td>
-                </tr>
-              <% }); %>
-              <% if (!data.topCountries.length) { %>
-                <tr><td colspan="2" style="text-align: center; color: var(--text-muted);">No geo data yet</td></tr>
-              <% } %>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="chart-card">
-        <div class="chart-header">
-          <h2 class="chart-title">Top Cities (30 days)</h2>
-        </div>
-        <div class="data-table-wrapper">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>City</th>
-                <th style="text-align: right;">Visits</th>
-              </tr>
-            </thead>
-            <tbody>
-              <% data.topCities.slice(0, 10).forEach(function(c) { %>
-                <tr>
-                  <td><%= c._id.city %>, <%= c._id.country %></td>
-                  <td class="metric-cell" style="text-align: right;"><%= c.count.toLocaleString() %></td>
-                </tr>
-              <% }); %>
-              <% if (!data.topCities.length) { %>
-                <tr><td colspan="2" style="text-align: center; color: var(--text-muted);">—</td></tr>
-              <% } %>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
-    <!-- Referrers Table -->
-    <div class="chart-card">
-      <div class="chart-header">
-        <h2 class="chart-title">Top Referrers (30 days)</h2>
-      </div>
-      <div class="data-table-wrapper">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>Referrer</th>
-              <th style="text-align: right;">Visits</th>
-            </tr>
-          </thead>
-          <tbody>
-            <% data.topReferrers.forEach(function(r) { %>
-              <tr>
-                <td><%= r._id %></td>
-                <td class="metric-cell" style="text-align: right;"><%= r.count.toLocaleString() %></td>
-              </tr>
-            <% }); %>
-            <% if (!data.topReferrers.length) { %>
-              <tr><td colspan="2" style="text-align: center; color: var(--text-muted);">No external referrers yet</td></tr>
-            <% } %>
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <!-- Recent Visits Table with Pagination -->
-    <div class="chart-card">
-      <div class="chart-header">
-        <h2 class="chart-title">All Visits</h2>
-      </div>
-      <div class="data-table-wrapper">
-        <table class="data-table" id="recentVisitsTable">
-          <thead>
-            <tr>
-              <th class="sortable" data-sort="time">Time</th>
-              <th class="sortable" data-sort="path">Path</th>
-              <th class="sortable" data-sort="player">Player</th>
-              <th class="sortable" data-sort="location">Location</th>
-              <th class="sortable" data-sort="ip">IP</th>
-              <th class="sortable" data-sort="device">Device</th>
-              <th>Referrer</th>
-            </tr>
-          </thead>
-          <tbody id="recentVisitsBody">
-            <%
-            // Combine human and bot visits, mark bots
-            const humanVisits = (data.recent || []).map(v => ({ ...v, isBot: false }));
-            const botVisitsArray = Array.isArray(data.botVisits) ? data.botVisits.map(v => ({ ...v, isBot: true })) : [];
-            const allVisits = [...humanVisits, ...botVisitsArray].sort((a, b) => new Date(b.ts) - new Date(a.ts));
-
-            if (allVisits && allVisits.length > 0) { %>
-              <% allVisits.forEach(function(v) {
-                const fullUrl = (process.env.BASE_URL || 'https://playunofree.com') + v.path;
-                const rowClass = v.isBot ? 'bot-row' : '';
-                const dataBot = v.isBot ? 'true' : 'false';
-              %>
-                <tr class="<%= rowClass %>" data-is-bot="<%= dataBot %>">
-                  <td class="metric-cell"><%= new Date(v.ts).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) %></td>
-                  <td><a href="<%= fullUrl %>" target="_blank"><%= fullUrl %></a></td>
-                  <td<% if (v.playerUid) { %> title="uid: <%= v.playerUid %>"<% } %>><%= v.playerName || '—' %></td>
-                  <td><%= [v.city, v.country].filter(Boolean).join(', ') || '—' %></td>
-                  <td class="metric-cell" style="font-family: monospace;"><%= v.ip || '—' %></td>
-                  <td style="text-transform: capitalize;">
-                    <%= v.device %>
-                    <% if (v.isBot) { %><span class="bot-badge">BOT</span><% } %>
-                  </td>
-                  <td style="max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"><%= v.referer || '—' %></td>
-                </tr>
-              <% }); %>
-            <% } else { %>
-              <tr>
-                <td colspan="7" style="text-align: center; padding: 40px; color: var(--text-muted);">
-                  No visits recorded yet. Visits will appear here once users access the site.
-                </td>
-              </tr>
-            <% } %>
-          </tbody>
-        </table>
-      </div>
-
-      <div class="pagination" id="visitsPagination">
-        <button id="prevPage" disabled>← Previous</button>
-        <span class="page-info">
-          Page <span id="currentPage">1</span> of <span id="totalPages">1</span>
-          <span id="filterInfo" style="margin-left: 12px; color: var(--text-muted);"></span>
-        </span>
-        <button id="nextPage" disabled>Next →</button>
-      </div>
-    </div>
-
-    <!-- Bug Reports -->
-    <div class="chart-card">
-      <div class="chart-header">
-        <h2 class="chart-title">🐞 Bug Reports (latest 100)</h2>
-      </div>
-      <div class="data-table-wrapper">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>Time</th>
-              <th>From</th>
-              <th>Report</th>
-              <th>Page</th>
-              <th>Device</th>
-            </tr>
-          </thead>
-          <tbody>
-            <% const bugReports = data.bugReports || []; %>
-            <% if (bugReports.length) { %>
-              <% bugReports.forEach(function(b) { %>
-                <tr>
-                  <td class="metric-cell" style="white-space: nowrap;"><%= new Date(b.ts).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) %></td>
-                  <td>
-                    <%= b.name || 'Anonymous' %>
-                    <% if (b.email) { %><br><a href="mailto:<%= b.email %>"><%= b.email %></a><% } %>
-                  </td>
-                  <td style="max-width: 420px; white-space: pre-wrap; word-break: break-word;"><%= b.message %></td>
-                  <td style="max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"><%= b.page || '—' %></td>
-                  <td style="max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="<%= b.userAgent %>"><%= b.userAgent || '—' %></td>
-                </tr>
-              <% }); %>
-            <% } else { %>
-              <tr><td colspan="5" style="text-align: center; padding: 40px; color: var(--text-muted);">No bug reports yet. Reports from the /contact form will appear here.</td></tr>
-            <% } %>
-          </tbody>
-        </table>
-      </div>
-    </div>
   </div>
 </main>
 
 <script>
-// Table sorting
-document.querySelectorAll('.data-table th.sortable').forEach(header => {
-  header.addEventListener('click', function() {
-    const table = this.closest('table');
-    const tbody = table.querySelector('tbody');
-    const rows = Array.from(tbody.querySelectorAll('tr'));
-    const column = this.dataset.sort;
-    const currentSort = this.classList.contains('sort-asc') ? 'asc' :
-                        this.classList.contains('sort-desc') ? 'desc' : 'none';
+(function () {
+  // ── Section nav highlight ──────────────────────────────────────────────
+  var tabs = [].slice.call(document.querySelectorAll('.an-tabs a'));
+  var secs = tabs.map(function (a) { return document.querySelector(a.getAttribute('href')); });
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        tabs.forEach(function (t) { t.classList.toggle('on', t.getAttribute('href') === '#' + e.target.id); });
+      });
+    }, { rootMargin: '-35% 0px -60% 0px' });
+    secs.forEach(function (s) { if (s) io.observe(s); });
+  }
+  document.getElementById('refreshBtn').addEventListener('click', function (e) { e.preventDefault(); location.reload(); });
 
-    table.querySelectorAll('th').forEach(h => {
-      h.classList.remove('sort-asc', 'sort-desc');
+  // ── Visit log: sorting ─────────────────────────────────────────────────
+  var body = document.getElementById('recentVisitsBody');
+  var allRows = [].slice.call(body.querySelectorAll('tr[data-is-bot]'));
+  var ROWS = 25, page = 1;
+
+  document.querySelectorAll('#recentVisitsTable th.sortable').forEach(function (th) {
+    th.addEventListener('click', function () {
+      var idx = [].indexOf.call(th.parentElement.children, th);
+      var dir = th.classList.contains('sort-desc') ? 'asc' : 'desc';
+      th.parentElement.querySelectorAll('th').forEach(function (h) { h.classList.remove('sort-asc', 'sort-desc'); });
+      th.classList.add('sort-' + dir);
+      var val = function (r) { var c = r.children[idx]; return c.dataset.v !== undefined ? Number(c.dataset.v) : c.textContent.trim(); };
+      allRows.sort(function (a, b) {
+        var x = val(a), y = val(b);
+        var r = (typeof x === 'number') ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true });
+        return dir === 'asc' ? r : -r;
+      });
+      allRows.forEach(function (r) { body.appendChild(r); });
+      render();
     });
-
-    const newSort = currentSort === 'none' ? 'desc' :
-                    currentSort === 'desc' ? 'asc' : 'desc';
-    this.classList.add(newSort === 'asc' ? 'sort-asc' : 'sort-desc');
-
-    const columnIndex = Array.from(this.parentElement.children).indexOf(this);
-    rows.sort((a, b) => {
-      let aVal = a.children[columnIndex].textContent.trim();
-      let bVal = b.children[columnIndex].textContent.trim();
-
-      const aNum = parseFloat(aVal.replace(/[,%]/g, ''));
-      const bNum = parseFloat(bVal.replace(/[,%]/g, ''));
-
-      if (!isNaN(aNum) && !isNaN(bNum)) {
-        return newSort === 'asc' ? aNum - bNum : bNum - aNum;
-      }
-
-      return newSort === 'asc' ? aVal.localeCompare(bVal) : bVal.localeCompare(aVal);
-    });
-
-    rows.forEach(row => tbody.appendChild(row));
-  });
-});
-
-// Pagination and Filtering for recent visits
-const ROWS_PER_PAGE = 25;
-let currentPage = 1;
-const allRows = Array.from(document.querySelectorAll('#recentVisitsBody tr'));
-
-function applyFiltersAndPagination() {
-  // Get rows that match current filters
-  const visibleRows = allRows.filter(row => {
-    const filterHidden = row.getAttribute('data-filter-hidden') === 'true';
-    return !filterHidden;
   });
 
-  // Calculate pagination
-  const totalPages = Math.max(1, Math.ceil(visibleRows.length / ROWS_PER_PAGE));
-  const start = (currentPage - 1) * ROWS_PER_PAGE;
-  const end = start + ROWS_PER_PAGE;
+  // ── Visit log: filters + pagination ────────────────────────────────────
+  var cell = function (row, i) { return (row.children[i] ? row.children[i].textContent : '').trim().toLowerCase(); };
+  var $ = function (id) { return document.getElementById(id); };
 
-  // Update UI
-  document.getElementById('currentPage').textContent = currentPage;
-  document.getElementById('totalPages').textContent = totalPages;
-  document.getElementById('prevPage').disabled = currentPage === 1;
-  document.getElementById('nextPage').disabled = currentPage >= totalPages;
+  var seen = {};
+  allRows.forEach(function (r) { var l = r.children[3].textContent.trim(); if (l && l !== '—') seen[l] = 1; });
+  Object.keys(seen).sort(function (a, b) { return a.localeCompare(b); }).forEach(function (l) {
+    var o = document.createElement('option'); o.value = l.toLowerCase(); o.textContent = l; $('locationFilter').appendChild(o);
+  });
 
-  // Show filter info
-  const filterInfo = document.getElementById('filterInfo');
-  if (visibleRows.length < allRows.length) {
-    filterInfo.textContent = `(showing ${visibleRows.length} of ${allRows.length} visits)`;
-  } else {
-    filterInfo.textContent = `(${allRows.length} total visits)`;
+  function matches(row) {
+    var isBot = row.dataset.isBot === 'true';
+    var mode = $('viewMode').value;
+    if ((mode === 'human' && isBot) || (mode === 'bots' && !isBot)) return false;
+    var dev = $('deviceFilter').value, loc = $('locationFilter').value, q = $('pathSearch').value.toLowerCase().trim();
+    var device = cell(row, 5).replace(/\s*bot\s*$/, '');
+    if (dev !== 'all' && device !== dev) return false;
+    if (loc !== 'all' && cell(row, 3) !== loc) return false;
+    if (q) {
+      var hay = [1, 2, 3, 4, 5].map(function (i) { return cell(row, i); }).join(' ');
+      if (hay.indexOf(q) === -1) return false;
+    }
+    return true;
   }
 
-  // Apply visibility to all rows
-  allRows.forEach((row, i) => {
-    const filterHidden = row.getAttribute('data-filter-hidden') === 'true';
-    const rowIndex = visibleRows.indexOf(row);
-    const inCurrentPage = rowIndex >= start && rowIndex < end;
-
-    row.style.display = (!filterHidden && inCurrentPage) ? '' : 'none';
-  });
-
-  // Reset to page 1 if current page is beyond total
-  if (currentPage > totalPages && totalPages > 0) {
-    currentPage = 1;
-    applyFiltersAndPagination();
+  function render() {
+    var vis = allRows.filter(matches);
+    var pages = Math.max(1, Math.ceil(vis.length / ROWS));
+    if (page > pages) page = pages;
+    var start = (page - 1) * ROWS, show = new Set(vis.slice(start, start + ROWS));
+    allRows.forEach(function (r) { r.style.display = show.has(r) ? '' : 'none'; });
+    $('currentPage').textContent = page;
+    $('totalPages').textContent = pages;
+    $('prevPage').disabled = page <= 1;
+    $('nextPage').disabled = page >= pages;
+    $('filterInfo').textContent = vis.length === allRows.length
+      ? vis.length.toLocaleString() + ' visits'
+      : vis.length.toLocaleString() + ' of ' + allRows.length.toLocaleString() + ' visits match';
   }
-}
+  function reset() { page = 1; render(); }
 
-function changePage(newPage) {
-  currentPage = newPage;
-  applyFiltersAndPagination();
-}
-
-document.getElementById('prevPage').addEventListener('click', () => {
-  if (currentPage > 1) changePage(currentPage - 1);
-});
-
-document.getElementById('nextPage').addEventListener('click', () => {
-  const visibleRows = allRows.filter(row => row.getAttribute('data-filter-hidden') !== 'true');
-  const totalPages = Math.max(1, Math.ceil(visibleRows.length / ROWS_PER_PAGE));
-  if (currentPage < totalPages) changePage(currentPage + 1);
-});
-
-// Column layout: Time(0), Path(1), Player(2), Location(3), IP(4), Device(5), Referrer(6)
-const cellText = (row, i) => (row.children[i]?.textContent || '').trim();
-
-// Populate the Location dropdown from the locations actually present in the table
-(function buildLocationOptions() {
-  const locationFilter = document.getElementById('locationFilter');
-  const seen = new Set();
-  allRows.forEach(row => {
-    const loc = cellText(row, 3);
-    if (loc && loc !== '—') seen.add(loc);
-  });
-  [...seen].sort((a, b) => a.localeCompare(b)).forEach(loc => {
-    const opt = document.createElement('option');
-    opt.value = loc.toLowerCase();
-    opt.textContent = loc;
-    locationFilter.appendChild(opt);
-  });
+  $('prevPage').addEventListener('click', function () { page--; render(); });
+  $('nextPage').addEventListener('click', function () { page++; render(); });
+  ['pathSearch'].forEach(function (id) { $(id).addEventListener('input', reset); });
+  ['viewMode', 'deviceFilter', 'locationFilter'].forEach(function (id) { $(id).addEventListener('change', reset); });
+  render();
 })();
-
-// Apply all filters
-function applyAllFilters() {
-  const search = document.getElementById('pathSearch').value.toLowerCase().trim();
-  const selectedDevice = document.getElementById('deviceFilter').value.toLowerCase();
-  const selectedLocation = document.getElementById('locationFilter').value.toLowerCase();
-  const viewMode = document.getElementById('viewMode').value;
-
-  allRows.forEach(row => {
-    const isBot = row.getAttribute('data-is-bot') === 'true';
-
-    // View mode filter
-    let viewModeMatches = true;
-    if (viewMode === 'human' && isBot) {
-      viewModeMatches = false;
-    } else if (viewMode === 'bots' && !isBot) {
-      viewModeMatches = false;
-    }
-
-    const path = cellText(row, 1).toLowerCase();
-    const player = cellText(row, 2).toLowerCase();
-    const location = cellText(row, 3).toLowerCase();
-    const ip = cellText(row, 4).toLowerCase();
-    const device = cellText(row, 5).toLowerCase().replace(/\s*bot\s*/g, '');
-
-    // Check search match (path, player, location, IP, device)
-    const searchMatches = !search ||
-                         path.includes(search) ||
-                         player.includes(search) ||
-                         location.includes(search) ||
-                         ip.includes(search) ||
-                         device.includes(search);
-
-    // Check device match (handle bot device separately)
-    let deviceMatches = true;
-    if (selectedDevice === 'bot') {
-      deviceMatches = isBot;
-    } else if (selectedDevice !== 'all') {
-      deviceMatches = device === selectedDevice;
-    }
-
-    // Check location match
-    const locationMatches = selectedLocation === 'all' || location === selectedLocation;
-
-    // Mark row as hidden if any filter doesn't match
-    row.setAttribute('data-filter-hidden', (!searchMatches || !deviceMatches || !locationMatches || !viewModeMatches) ? 'true' : 'false');
-  });
-
-  currentPage = 1; // Reset to first page when filtering
-  applyFiltersAndPagination();
-}
-
-// Search filter
-document.getElementById('pathSearch').addEventListener('input', applyAllFilters);
-
-// Device filter
-document.getElementById('deviceFilter').addEventListener('change', applyAllFilters);
-
-// Location filter
-document.getElementById('locationFilter').addEventListener('change', applyAllFilters);
-
-// View mode filter
-document.getElementById('viewMode').addEventListener('change', applyAllFilters);
-
-// Initial render
-allRows.forEach(row => row.setAttribute('data-filter-hidden', 'false'));
-applyFiltersAndPagination();
-
-console.log('📊 Enhanced Analytics Dashboard loaded - ' + allRows.length + ' total visits');
 </script>
 
 <%- include('partials/footer') %>
