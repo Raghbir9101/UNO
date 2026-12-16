@@ -494,8 +494,8 @@ const BLOG_POSTS = [
   },
   {
     slug: 'what-uno-cards-mean',
-    title: 'What Every UNO Card Does: A Guide to the 108-Card Deck',
-    description: 'A complete card-by-card guide to the UNO deck: how many of each card exist, what number, Skip, Reverse, Draw Two, Wild, and Wild Draw Four do, and what the symbols mean.',
+    title: 'How Many Cards Are in an UNO Deck? All 108 Cards Explained',
+    description: 'An UNO deck has 108 cards. See the full breakdown: 76 number cards, 8 Skips, 8 Reverses, 8 Draw Twos, 4 Wilds and 4 Wild Draw Fours, and what each card does.',
     category: 'Rules',
     readTime: '8 min read',
     date: '2026-08-31',
