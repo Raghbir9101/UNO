@@ -130,11 +130,11 @@
     // — Card backs (the deck + opponents' hidden cards) —
     'back-prism': {
       cat: 'cardBack', name: 'Prism', price: 0, default: true, rarity: 'starter',
-      back: { top: '#1a2237', bottom: '#0c1120', ring: ['255,59,92', '255,210,63', '46,232,138', '61,157,255'], label: 'UNO', labelColor: 'rgba(232,235,243,0.9)' },
+      back: { top: '#1a2237', bottom: '#0c1120', ring: ['255,59,92', '255,210,63', '46,232,138', '61,157,255'], label: 'PUF', labelColor: 'rgba(232,235,243,0.9)' },
     },
     'back-gold': {
       cat: 'cardBack', name: 'Gold', price: 1500, rarity: 'epic', levelUnlock: 35,
-      back: { top: '#3d2f10', bottom: '#1a1305', ring: ['255,210,63', '255,236,150', '201,161,80', '255,210,63'], label: 'UNO', labelColor: 'rgba(255,224,130,0.95)' },
+      back: { top: '#3d2f10', bottom: '#1a1305', ring: ['255,210,63', '255,236,150', '201,161,80', '255,210,63'], label: 'PUF', labelColor: 'rgba(255,224,130,0.95)' },
     },
     'back-galaxy': {
       cat: 'cardBack', name: 'Galaxy', price: 1200, rarity: 'epic',
@@ -150,7 +150,7 @@
     },
     'back-emerald': {
       cat: 'cardBack', name: 'Emerald', price: 800, rarity: 'common',
-      back: { top: '#0d3323', bottom: '#05140d', ring: ['46,232,138', '125,242,184', '47,211,232', '46,232,138'], label: 'UNO', labelColor: 'rgba(180,255,220,0.95)' },
+      back: { top: '#0d3323', bottom: '#05140d', ring: ['46,232,138', '125,242,184', '47,211,232', '46,232,138'], label: 'PUF', labelColor: 'rgba(180,255,220,0.95)' },
     },
 
     // — Avatars (emoji seats; join the free picker once owned) —

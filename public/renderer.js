@@ -14,6 +14,117 @@ const Renderer = (() => {
 
   function vs(v) { return v * s; }
 
+  // ── Hand fan motion ─────────────────────────────────────────────────────────
+  // Each card eases toward the slot the layout wants this frame, so plays,
+  // draws, and deals close gaps instead of teleporting. A large x jump (a
+  // finger-scroll) snaps, because a spring would drag the whole fan.
+  const _handPoses = new Map();
+  let _handFrameTs = 0;
+  let _handFrameDt = 0.016;
+
+  function beginHandFrame() {
+    const now = performance.now();
+    if (_handFrameTs) _handFrameDt = Math.min(0.05, (now - _handFrameTs) / 1000);
+    _handFrameTs = now;
+    return _handFrameDt;
+  }
+
+  function stepHandPose(id, target, dt) {
+    let p = _handPoses.get(id);
+    if (!p) {
+      p = REDUCED
+        ? { x: target.x, y: target.y, rot: target.rot, s: 1, a: 1 }
+        : { x: target.x, y: target.y + Math.min(target.h * 0.22, 26), rot: target.rot, s: 0.82, a: 0 };
+      _handPoses.set(id, p);
+    }
+    const k = REDUCED ? 1 : (1 - Math.exp(-dt * 16));
+    const dx = target.x - p.x;
+    if (Math.abs(dx) > 200) p.x = target.x;
+    else p.x += dx * k;
+    p.y += (target.y - p.y) * k;
+    let dr = target.rot - p.rot;
+    if (dr > Math.PI) dr -= Math.PI * 2;
+    if (dr < -Math.PI) dr += Math.PI * 2;
+    p.rot += dr * k;
+    p.s += (1 - p.s) * k;
+    p.a += (1 - p.a) * k;
+    if (Math.abs(target.x - p.x) < 0.35) p.x = target.x;
+    if (Math.abs(target.y - p.y) < 0.35) p.y = target.y;
+    if (Math.abs(target.rot - p.rot) < 0.002) p.rot = target.rot;
+    if (Math.abs(1 - p.s) < 0.004) p.s = 1;
+    if (p.a > 0.992) p.a = 1;
+    return p;
+  }
+
+  function pruneHandPoses(ids) {
+    const keep = new Set(ids);
+    for (const id of _handPoses.keys()) if (!keep.has(id)) _handPoses.delete(id);
+  }
+
+  function seedCardPose(id, pose) {
+    if (!id) return;
+    _handPoses.set(id, {
+      x: pose.x, y: pose.y, rot: pose.rot || 0,
+      s: pose.s == null ? 1.06 : pose.s,
+      a: pose.a == null ? 1 : pose.a,
+    });
+  }
+
+  function clearHandPoses() { _handPoses.clear(); }
+
+  // Rising-edge intros for overlays that otherwise pop in at full size.
+  const _chrome = { picker: false, win: false, turn: false, pickerAt: 0, winAt: 0, turnAt: 0 };
+  function noteChrome(flags) {
+    const now = performance.now();
+    if (flags.picker && !_chrome.picker) _chrome.pickerAt = now;
+    if (!flags.picker) _chrome.pickerAt = 0;
+    if (flags.win && !_chrome.win) _chrome.winAt = now;
+    if (flags.turn && !_chrome.turn) _chrome.turnAt = now;
+    _chrome.picker = !!flags.picker;
+    _chrome.win = !!flags.win;
+    _chrome.turn = !!flags.turn;
+  }
+  function chromeScale(at, ms) {
+    if (!at || REDUCED) return 1;
+    const t = Math.min(1, (performance.now() - at) / ms);
+    const c = 1.45;
+    const u = t - 1;
+    return 1 + u * u * ((c + 1) * u + c);
+  }
+  function chromeAlpha(at, ms) {
+    if (!at || REDUCED) return 1;
+    return Math.min(1, (performance.now() - at) / ms);
+  }
+  function applyChromeIntro(ctx, W, H, at) {
+    const sc = chromeScale(at, 340);
+    ctx.globalAlpha *= chromeAlpha(at, 160);
+    ctx.translate(W / 2, H / 2);
+    ctx.scale(sc, sc);
+    ctx.translate(-W / 2, -H / 2);
+  }
+
+  // Deck dips when a card leaves it; count badges pop when a seat's total changes.
+  let _deckBump = 0;
+  function bumpDeck() { _deckBump = performance.now(); }
+  function deckBumpScale() {
+    if (!_deckBump || REDUCED) return 1;
+    const t = (performance.now() - _deckBump) / 260;
+    if (t >= 1) return 1;
+    return 1 - Math.sin(t * Math.PI) * 0.055;
+  }
+  const _ccShown = new Map();
+  const _ccAt = new Map();
+  function countPop(id, cc) {
+    const prev = _ccShown.get(id);
+    if (prev !== undefined && prev !== cc) _ccAt.set(id, performance.now());
+    _ccShown.set(id, cc);
+    const t0 = _ccAt.get(id);
+    if (!t0 || REDUCED) return 1;
+    const t = (performance.now() - t0) / 300;
+    if (t >= 1) return 1;
+    return 1 + Math.sin(t * Math.PI) * 0.32;
+  }
+
   /**
    * Shared center-table metrics for piles, diamonds, timer, and fly helpers.
    * Keeping one source of truth stops the draw-count / timer / god-bar overlaps.
@@ -93,10 +204,11 @@ const Renderer = (() => {
     if (sc !== 1) { ctx.translate(cx, cy); ctx.scale(sc, sc); ctx.translate(-cx, -cy); }
   }
 
-  // Seat scale by opponent count: fewer opponents → bigger seats.
-  // 1 opp ≈ 1.9x, tapering down to 1x at 6+ where space gets tight.
+  // Seat scale by opponent count. 2 players (1 opponent) are the largest;
+  // each added player shrinks the fan until a 20-player table.
   function seatScaleFor(n) {
-    return n <= 1 ? 1.9 : n === 2 ? 1.6 : n === 3 ? 1.45 : n === 4 ? 1.3 : n === 5 ? 1.15 : 1;
+    const t = Math.min(1, Math.max(0, (n - 1) / 18));
+    return 1.85 - t * 1.05;
   }
 
   // Truncate a name ONLY if it doesn't fit in maxW pixels (ctx.font must be
@@ -112,7 +224,7 @@ const Renderer = (() => {
   // when the shared script hasn't loaded — e.g. very old cached shells)
   const _THEME_FALLBACK = {
     table: { base: ['#151129', '#0b0918', '#05040b'], grid: '#a39ccc', ringRgb: '155,92,255', spotRgb: '91,110,255' },
-    back: { top: '#1a2237', bottom: '#0c1120', ring: ['255,59,92', '255,210,63', '46,232,138', '61,157,255'], label: 'UNO', labelColor: 'rgba(232,235,243,0.9)' },
+    back: { top: '#1a2237', bottom: '#0c1120', ring: ['255,59,92', '255,210,63', '46,232,138', '61,157,255'], label: 'PUF', labelColor: 'rgba(232,235,243,0.9)' },
   };
   function activeTheme() {
     return (typeof Cosmetics !== 'undefined' && Cosmetics.active) ? Cosmetics.active : _THEME_FALLBACK;
@@ -440,7 +552,7 @@ const Renderer = (() => {
     ctx.fillStyle = '#FFCA28'; ctx.font = `900 ${w * 0.28}px ${font}`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = vs(3);
-    ctx.fillText('UNO', 0, 0);
+    ctx.fillText('PUF', 0, 0);
     ctx.restore();
 
     rr(ctx, x, y, w, h, rd);
@@ -567,12 +679,14 @@ const Renderer = (() => {
     ctx.restore();
   }
 
-  function _cardBack(ctx, x, y, w, h) {
+  function _cardBack(ctx, x, y, w, h, forceMini) {
     if (typeof getCardVariant === 'function' && getCardVariant() === 'classic') {
       return _cardBackClassic(ctx, x, y, w, h);
     }
     const rd = w * 0.12;
-    const mini = w < vs(34); // opponent minis skip the expensive touches
+    // Seat fans pass forceMini. A larger fan must not start drawing the
+    // holo hatch and a shadow on every card, every frame.
+    const mini = !!forceMini || w < vs(34);
     const BT = activeTheme().back;
 
     ctx.save();
@@ -617,38 +731,79 @@ const Renderer = (() => {
     ctx.strokeStyle = 'rgba(139,147,168,0.22)'; ctx.lineWidth = vs(1); ctx.stroke();
   }
 
-  function drawPlayerHand(ctx, cards, selIdx, scrollOff, W, H, flyingCardId, playableFlags) {
-    if (!cards || !cards.length) return { cardRects: [] };
+  // One bitmap per card size. Opponent fans blit this instead of repainting
+  // a gradient, a label, and a shadow for every card every frame.
+  const _seatBacks = new Map();
+  function seatCardBack(w, h) {
+    const BT = activeTheme().back;
+    const variant = (typeof getCardVariant === 'function') ? getCardVariant() : '';
+    const rw = Math.max(1, Math.round(w)), rh = Math.max(1, Math.round(h));
+    const key = rw + 'x' + rh + ':' + variant + ':' + BT.top + ':' + BT.label;
+    let c = _seatBacks.get(key);
+    if (!c) {
+      c = document.createElement('canvas');
+      c.width = rw; c.height = rh;
+      _cardBack(c.getContext('2d'), 0, 0, rw, rh, true);
+      _seatBacks.set(key, c);
+      if (_seatBacks.size > 6) _seatBacks.delete(_seatBacks.keys().next().value);
+    }
+    return c;
+  }
+
+  function classicHandGeom(W, H, count, scrollOff) {
     const SIDE_W = W * 0.16;
     const HAND_H = H * 0.26;
     const handW = W - 2 * SIDE_W;
     const cw = Math.min(handW * 0.13, HAND_H * 0.82, vs(72));
     const ch = cw * 1.45;
+    const n = Math.max(count, 1);
     const maxOv = cw * 0.72;
-    const ov = Math.min(maxOv, (handW - vs(24) - cw) / Math.max(cards.length - 1, 1));
-    const tw = cw + (cards.length - 1) * ov;
-    const sx = SIDE_W + Math.max(vs(8), (handW - tw) / 2) + scrollOff;
+    const ov = Math.min(maxOv, (handW - vs(24) - cw) / Math.max(n - 1, 1));
+    const tw = cw + (n - 1) * ov;
+    const sx = SIDE_W + Math.max(vs(8), (handW - tw) / 2) + (scrollOff || 0);
     const baseY = H - ch - vs(16);
-    const rects = [];
+    return { cw, ch, ov, sx, baseY };
+  }
+
+  function drawPlayerHand(ctx, cards, selIdx, scrollOff, W, H, flyingCardId, playableFlags) {
+    if (!cards || !cards.length) { pruneHandPoses([]); return { cardRects: [] }; }
+    const live = [];
     for (let i = 0; i < cards.length; i++) {
-      const cx2 = sx + i * ov;
-      const isFlying = flyingCardId && cards[i].id === flyingCardId;
-      const opts = {
-        selected: i === selIdx,
-        faceUp: true,
-        playable: !!(playableFlags && playableFlags[i]),
-        foilPhase: (i * 0.13) % 1, // stagger the shimmer across the fan
-      };
-      if (isFlying) {
-        ctx.save(); ctx.globalAlpha = 0.0;
-        drawCard(ctx, cards[i], cx2, baseY, cw, ch, { selected: false, faceUp: true });
-        ctx.restore();
-      } else {
-        drawCard(ctx, cards[i], cx2, baseY, cw, ch, opts);
-      }
-      rects.push({ x: cx2, y: baseY, w: cw, h: ch, index: i, cardId: cards[i].id });
+      if (flyingCardId && cards[i].id === flyingCardId) continue;
+      live.push(i);
     }
-    return { cardRects: rects, handY: baseY, cardW: cw, cardH: ch };
+    const g = classicHandGeom(W, H, live.length, scrollOff);
+    const dt = beginHandFrame();
+    const rects = [];
+    const ids = [];
+    for (let vi = 0; vi < live.length; vi++) {
+      const i = live[vi];
+      const playable = !!(playableFlags && playableFlags[i]);
+      const bob = (playable && !REDUCED) ? Math.sin(performance.now() / 420 + i * 0.7) * vs(2.2) : 0;
+      const pose = stepHandPose(cards[i].id, {
+        x: g.sx + vi * g.ov,
+        y: g.baseY - bob - (i === selIdx ? vs(16) : 0),
+        rot: 0,
+        h: g.ch,
+      }, dt);
+      ids.push(cards[i].id);
+      ctx.save();
+      ctx.globalAlpha = pose.a;
+      const mx = pose.x + g.cw / 2, my = pose.y + g.ch / 2;
+      ctx.translate(mx, my);
+      ctx.scale(pose.s, pose.s);
+      ctx.translate(-mx, -my);
+      drawCard(ctx, cards[i], pose.x, pose.y, g.cw, g.ch, {
+        selected: false,
+        faceUp: true,
+        playable,
+        foilPhase: (i * 0.13) % 1,
+      });
+      ctx.restore();
+      rects.push({ x: pose.x, y: pose.y, w: g.cw, h: g.ch, index: i, cardId: cards[i].id });
+    }
+    pruneHandPoses(ids);
+    return { cardRects: rects, handY: g.baseY, cardW: g.cw, cardH: g.ch };
   }
 
   // Draws N card-back placeholders in the hand area (used during deal animation)
@@ -822,8 +977,10 @@ const Renderer = (() => {
       ctx.restore();
     }
     // Card-count counter: dark glass core with an emissive ring; red at UNO
-    function badge(bx, by, cc) {
+    function badge(bx, by, cc, pid) {
       ctx.save();
+      const pop = countPop(pid, cc);
+      ctx.translate(bx, by); ctx.scale(pop, pop); ctx.translate(-bx, -by);
       ctx.beginPath(); ctx.arc(bx, by, vs(9 * uiSf), 0, Math.PI * 2);
       ctx.fillStyle = 'rgba(5,7,13,0.85)'; ctx.fill();
       if (cc === 1) { ctx.shadowColor = '#ff3b5c'; ctx.shadowBlur = vs(7); }
@@ -896,7 +1053,8 @@ const Renderer = (() => {
       const fy = vs(6);
 
       if (isCur && ms > 0) glowBox(fx - vs(3), fy - vs(3), fanW + vs(6), tch + vs(6));
-      for (let c = 0; c < ms; c++) _cardBack(ctx, fx + c * ov, fy, tcw, tch);
+      const topBack = seatCardBack(tcw, tch);
+      for (let c = 0; c < ms; c++) ctx.drawImage(topBack, fx + c * ov, fy, tcw, tch);
       if (ms === 0) {
         ctx.save(); ctx.globalAlpha = 0.12;
         rr(ctx, slotCX - tcw / 2, fy, tcw, tch, vs(5));
@@ -939,7 +1097,7 @@ const Renderer = (() => {
       ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
       ctx.fillText(nm, avCX + avR + vs(4), rowCY);
 
-      badge(fx + fanW + vs(3), fy + vs(3), cc);
+      badge(fx + fanW + vs(3), fy + vs(3), cc, p.id);
       if (cc === 1) unoTag(slotCX, fy + tch + nameRowH + vs(3));
     });
 
@@ -967,9 +1125,8 @@ const Renderer = (() => {
 
       if (isCur && ms > 0) glowBox(fx - vs(3), fy - vs(3), scw + vs(6), fanH + vs(6));
 
-      for (let c = 0; c < ms; c++) {
-        _cardBack(ctx, fx, fy + c * ov, scw, sch);
-      }
+      const sideBack = seatCardBack(scw, sch);
+      for (let c = 0; c < ms; c++) ctx.drawImage(sideBack, fx, fy + c * ov, scw, sch);
       if (ms === 0) {
         ctx.save(); ctx.globalAlpha = 0.12;
         rr(ctx, fx, cy2 - sch / 2, scw, sch, vs(5));
@@ -1002,7 +1159,7 @@ const Renderer = (() => {
       ctx.fillText(nm, pileCX, nameY + avR * 2 + vs(1));
       ctx.shadowBlur = 0;
 
-      badge(isLeft ? fx + scw + vs(8 * uiSf) : fx - vs(8 * uiSf), cy2 - fanH / 2 + vs(4), cc);
+      badge(isLeft ? fx + scw + vs(8 * uiSf) : fx - vs(8 * uiSf), cy2 - fanH / 2 + vs(4), cc, p.id);
       if (cc === 1) unoTag(pileCX, fy - vs(10));
     }
 
@@ -1057,9 +1214,15 @@ const Renderer = (() => {
     ctx.fillText('MODE', smCX, smCY + vs(5));
     ctx.restore();
 
-    // Deck (left)
+    // Deck (left) — dips as a card is pulled off
     _pressWrap(ctx, 'deck', dx + cw / 2, dy + ch / 2);
+    const deckSc = deckBumpScale();
+    ctx.save();
+    ctx.translate(dx + cw / 2, dy + ch / 2);
+    ctx.scale(deckSc, deckSc);
+    ctx.translate(-(dx + cw / 2), -(dy + ch / 2));
     for (let i = 2; i >= 0; i--) _cardBack(ctx, dx + i * vs(1.5), dy - i * vs(1.5), cw, ch);
+    ctx.restore();
     ctx.restore();
     rects.draw = { x: dx, y: dy, w: cw, h: ch };
 
@@ -1167,7 +1330,9 @@ const Renderer = (() => {
       ctx.restore();
 
       ctx.restore(); // close _pressWrap('uno')
-      rects.uno = { x: unoCX - sideBtnSz / 2, y: unoCY - sideBtnSz / 2, w: sideBtnSz, h: sideBtnSz };
+      if (state.unoHighlight) {
+        rects.uno = { x: unoCX - sideBtnSz / 2, y: unoCY - sideBtnSz / 2, w: sideBtnSz, h: sideBtnSz };
+      }
     }
 
     // ── Color indicator (Top Right) — the active light source ─────────────
@@ -1330,12 +1495,17 @@ const Renderer = (() => {
 
     // ── "YOUR TURN" glass pill centered above the hand (same position/size) ──
     const label = 'YOUR TURN';
+    const turnSc = chromeScale(_chrome.turnAt, 380);
     ctx.save();
+    ctx.globalAlpha = chromeAlpha(_chrome.turnAt, 180);
     ctx.font = `700 ${vs(13)}px ${displayFont}`;
     const tw = ctx.measureText(label).width;
     const ph = vs(22), pw = tw + vs(24);
     const px = W / 2 - pw / 2;
     const py = handTopY - ph - vs(10);
+    ctx.translate(W / 2, py + ph / 2);
+    ctx.scale(turnSc, turnSc);
+    ctx.translate(-W / 2, -(py + ph / 2));
 
     // Glass body
     rr(ctx, px, py, pw, ph, vs(11));
@@ -1362,6 +1532,8 @@ const Renderer = (() => {
 
   function drawColorPicker(ctx, W, H) {
     ctx.fillStyle = 'rgba(5,7,13,0.85)'; ctx.fillRect(0, 0, W, H);
+    ctx.save();
+    applyChromeIntro(ctx, W, H, _chrome.pickerAt);
 
     // Title
     ctx.fillStyle = '#e8ebf3'; ctx.font = `700 ${vs(18)}px ${displayFont}`;
@@ -1401,11 +1573,14 @@ const Renderer = (() => {
       ctx.restore(); // close _pressWrap('color-'+i)
       rects.push({ x: bx, y: sy, w: sz, h: sz, color: c.k });
     });
+    ctx.restore();
     return rects;
   }
 
   function drawWinScreen(ctx, name, isHost, W, H) {
     ctx.fillStyle = 'rgba(5,7,13,0.9)'; ctx.fillRect(0, 0, W, H);
+    ctx.save();
+    applyChromeIntro(ctx, W, H, _chrome.winAt);
 
     // Animated confetti
     const t = REDUCED ? 0 : Date.now() / 1000;
@@ -1445,10 +1620,12 @@ const Renderer = (() => {
       ctx.shadowBlur = 0; ctx.fillText('Play Again', W / 2, by + bh / 2);
       ctx.restore();
       ctx.restore(); // close _pressWrap('play-again')
+      ctx.restore(); // chrome intro
       return { playAgain: { x: bx, y: by, w: bw, h: bh } };
     }
     ctx.fillStyle = 'rgba(232,235,243,0.4)'; ctx.font = `500 ${vs(13)}px ${font}`;
     ctx.textAlign = 'center'; ctx.fillText('Waiting for host...', W / 2, H * 0.54);
+    ctx.restore();
     return {};
   }
 
@@ -1616,6 +1793,37 @@ const Renderer = (() => {
     });
 
     return results;
+  }
+
+  // Where a card drawn by this opponent should finish: the rightmost card of
+  // a stack of `cardCount`, upright, on the same pixels the seat draws.
+  function classicOpponentDrawLand(players, myId, W, H, playerId, cardCount) {
+    const seats = getOpponentPositions(players, myId, W, H);
+    const seat = seats.find(s => s.id === playerId);
+    if (!seat) return null;
+    const n = seats.length;
+    const count = Math.max(cardCount | 0, 1);
+    if (seat.side === 'top') {
+      const nTop = seats.filter(s => s.side === 'top').length;
+      const maxCards = nTop >= 7 ? 3 : (nTop >= 5 ? 4 : (n <= 2 ? 7 : 5));
+      const ms = Math.min(count, maxCards);
+      const CW = W - 2 * (W * 0.16);
+      const topSlotW = CW / Math.max(nTop, 1);
+      const ov = Math.min(seat.w * 0.35, (topSlotW * 0.65 - seat.w) / Math.max(ms - 1, 1));
+      const fanW = seat.w + (ms - 1) * ov;
+      const left = seat.cx - fanW / 2 + (ms - 1) * ov;
+      return { cx: left + seat.w / 2, cy: seat.cy, rot: 0, w: seat.w, h: seat.h };
+    }
+    const nSide = seats.filter(s => s.side === seat.side).length;
+    const maxCards = nSide >= 5 ? 2 : 3;
+    const ms = Math.min(count, maxCards);
+    const ov = Math.min(seat.h * 0.25, vs(3));
+    const fanH = seat.h + (ms - 1) * ov;
+    return {
+      cx: seat.cx,
+      cy: seat.cy - fanH / 2 + (ms - 1) * ov + seat.h / 2,
+      rot: 0, w: seat.w, h: seat.h,
+    };
   }
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -1802,30 +2010,75 @@ const Renderer = (() => {
     const topOps = opps.slice(nLeft, n - nRight);
 
     const L = nLayout(W, H), u = L.u;
-    const big = n <= 6;
-    const cw = (big ? 48 : 36) * u, ch = (big ? 70 : 52) * u;
-    const blockW = (big ? 180 : 124) * u;
-    const blockH = ch + 34 * u;
     const xL = W * 0.1, xR = W * 0.9;
-
-    const base = { cw, ch, big, blockW, blockH, step: (big ? 12 : 8) * u, rotStep: big ? 5 : 6, maxFan: big ? 7 : 5 };
-    const mk = (p, side, cx, fanTop) => ({
-      ...base, id: p.id, p, side, cx, fanTop, cy: fanTop + blockH / 2,
+    const nSide = Math.max(nLeft, nRight);
+    // Room size, not just the seats we can see. 2 players → 0, 20 players → 1.
+    const room = myIdx === -1 ? n : n + 1;
+    const crowd = Math.min(1, Math.max(0, (Math.min(room, 20) - 2) / 18));
+    // Steady shrink: ~70u at 2 players, ~61u at 4, ~47u at 8, ~21u at 20.
+    // The fit loop below pulls it down further when the fans would collide.
+    let cw = 70 * Math.pow(0.30, crowd) * u;
+    const handTop = H - 216 * u;
+    const measure = () => {
+      const ch = cw * 1.46;
+      const step = Math.max(2.5 * u, cw * 0.22);
+      const maxFan = cw >= 52 * u ? 7 : cw >= 34 * u ? 5 : 4;
+      const fanW = cw + Math.max(maxFan - 1, 0) * step;
+      const chipH = Math.max(16 * u, Math.min(26 * u, cw * 0.44));
+      const blockH = ch + chipH + 10 * u;
+      // Extra for the fan's tilt and the count badge on the right edge.
+      const footprint = fanW + cw * 0.32 + 18 * u;
+      const topSpan = nSide > 0 ? W * 0.62 : W * 0.86;
+      const topGap = nTop > 1 ? topSpan / (nTop - 1) : Infinity;
+      // Same band the seats are actually placed in: under the top row, above the hand.
+      const fanTopY = 18 * u;
+      const gap = 8 * u;
+      const yFirst = fanTopY + blockH + gap + blockH / 2;
+      const yLast = handTop - 22 * u - blockH / 2;
+      const sideGap = nSide > 1 ? (yLast - yFirst) / (nSide - 1) : Infinity;
+      return { ch, step, maxFan, fanW, chipH, blockH, footprint, topGap, sideGap, yFirst, yLast, fanTopY };
+    };
+    let m = measure();
+    let guard = 0;
+    while (guard++ < 28 && cw > 15 * u && (m.topGap < m.footprint || m.sideGap < m.blockH * 0.98)) {
+      cw *= 0.94;
+      m = measure();
+    }
+    const big = cw >= 40 * u;
+    const rotStep = big ? 5 : 4;
+    const blockWTop = nTop <= 1 ? 230 * u : Math.max(m.footprint, 88 * u);
+    const blockWSide = Math.min(W * 0.2, Math.max(cw * 2.8, 92 * u));
+    const base = {
+      cw, ch: m.ch, big, blockH: m.blockH, step: m.step, rotStep, maxFan: m.maxFan, chipH: m.chipH,
+    };
+    const mk = (p, side, cx, fanTop, blockW) => ({
+      ...base, blockW, id: p.id, p, side, cx, fanTop, cy: fanTop + m.blockH / 2,
       num: opps.indexOf(p) + 1,
       color: N_DOTS[players.findIndex(pl => pl.id === p.id) % N_DOTS.length],
     });
 
     const seats = [];
-    const spacing = nTop > 1 ? Math.min(1000 * u / (nTop - 1), 500 * u) : 0;
-    topOps.forEach((p, i) => seats.push(mk(p, 'top', L.CX + (i - (nTop - 1) / 2) * spacing, (big ? 40 : 19) * u)));
-    const yTop = H * 160 / 900, yBot = H * 770 / 900;
+    const topSpan = nSide > 0 ? W * 0.62 : W * 0.86;
+    const spacing = nTop > 1
+      ? Math.min(topSpan / (nTop - 1), Math.max(m.footprint * 1.12, 320 * u))
+      : 0;
+    topOps.forEach((p, i) => seats.push(mk(
+      p, 'top', L.CX + (i - (nTop - 1) / 2) * spacing, m.fanTopY, blockWTop
+    )));
+    // One opponent on a side sits at mid-table. Several share the band
+    // between the top row and the local hand.
     const sideY = (j, cnt) => {
-      if (cnt === 1) return H * 396 / 900;
-      const sp = Math.min((yBot - yTop) / (cnt - 1), 200 * u);
-      return (yTop + yBot) / 2 + (j - (cnt - 1) / 2) * sp;
+      if (cnt <= 1) return H * 0.40;
+      return m.yFirst + (j / (cnt - 1)) * (m.yLast - m.yFirst);
     };
-    leftOps.forEach((p, i) => seats.push(mk(p, 'left', xL, sideY(nLeft - 1 - i, nLeft) - blockH / 2)));
-    rightOps.forEach((p, i) => seats.push(mk(p, 'right', xR, sideY(i, nRight) - blockH / 2)));
+    leftOps.forEach((p, i) => {
+      const cy = sideY(nLeft - 1 - i, nLeft);
+      seats.push(mk(p, 'left', xL, cy - m.blockH / 2, blockWSide));
+    });
+    rightOps.forEach((p, i) => {
+      const cy = sideY(i, nRight);
+      seats.push(mk(p, 'right', xR, cy - m.blockH / 2, blockWSide));
+    });
     return { seats, opps, spectator: myIdx === -1, xL, xR, u };
   }
 
@@ -1926,14 +2179,13 @@ const Renderer = (() => {
       const fanW = se.cw + Math.max(k - 1, 0) * se.step;
       const fanL = se.cx - fanW / 2, fanT = se.fanTop;
 
+      const back = seatCardBack(se.cw, se.ch);
       for (let c = 0; c < k; c++) {
         const ang = (c - (k - 1) / 2) * se.rotStep * Math.PI / 180;
         const left = fanL + c * se.step;
         ctx.save();
         ctx.translate(left + se.cw / 2, fanT + se.ch * 1.2); ctx.rotate(ang);
-        if (se.big) { ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 10 * u; ctx.shadowOffsetY = 4 * u; }
-        nCardBack(ctx, -se.cw / 2, -se.ch * 1.2, se.cw, se.ch);
-        ctx.shadowColor = 'transparent';
+        ctx.drawImage(back, -se.cw / 2, -se.ch * 1.2, se.cw, se.ch);
         if (c === k - 1 && (isNext || isCur)) {
           rr(ctx, -se.cw / 2 - u, -se.ch * 1.2 - u, se.cw + 2 * u, se.ch + 2 * u, se.cw * 0.14);
           ctx.strokeStyle = isCur ? N.gold : N.ink; ctx.lineWidth = 2 * u; ctx.stroke();
@@ -1947,43 +2199,58 @@ const Renderer = (() => {
 
       // Card count (or the red UNO pill at one card)
       const right = fanL + fanW;
+      const pop = countPop(p.id, cc);
+      // Chrome follows the card. A 20-player fan is about half a 4-player one.
+      const su = Math.min(1.15, Math.max(0.55, se.cw / (48 * u))) * u;
+      ctx.save();
+      ctx.translate(right, fanT);
+      ctx.scale(pop, pop);
+      ctx.translate(-right, -fanT);
       if (cc === 1) {
-        ctx.font = `700 ${10 * u}px ${NUM_FONT}`; setLS(`${0.4 * u}px`);
-        const tw = ctx.measureText('UNO').width, pw = tw + 14 * u, ph = 24 * u;
-        const px = right + 20 * u - pw, py = fanT - 10 * u;
-        rr(ctx, px - 3 * u, py - 3 * u, pw + 6 * u, ph + 6 * u, ph / 2 + 3 * u); ctx.fillStyle = N.bg; ctx.fill();
+        ctx.font = `700 ${10 * su}px ${NUM_FONT}`; setLS(`${0.4 * su}px`);
+        const tw = ctx.measureText('UNO').width, pw = tw + 14 * su, ph = 22 * su;
+        const px = right + 16 * su - pw, py = fanT - 8 * su;
+        rr(ctx, px - 3 * su, py - 3 * su, pw + 6 * su, ph + 6 * su, ph / 2 + 3 * su); ctx.fillStyle = N.bg; ctx.fill();
         rr(ctx, px, py, pw, ph, ph / 2); ctx.fillStyle = N.red; ctx.fill();
         ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText('UNO', px + pw / 2, py + ph / 2 + 0.5 * u);
+        ctx.fillText('UNO', px + pw / 2, py + ph / 2 + 0.5 * su);
         setLS('0px');
       } else {
-        const bx = right, by = fanT + 2 * u, br = 12 * u;
-        ctx.beginPath(); ctx.arc(bx, by, br + 3 * u, 0, Math.PI * 2); ctx.fillStyle = N.bg; ctx.fill();
+        const bx = right, by = fanT + 2 * su, br = 11 * su;
+        ctx.beginPath(); ctx.arc(bx, by, br + 3 * su, 0, Math.PI * 2); ctx.fillStyle = N.bg; ctx.fill();
         ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fillStyle = N.ink; ctx.fill();
-        ctx.fillStyle = N.bg; ctx.font = `600 ${11 * u}px ${NUM_FONT}`;
+        ctx.fillStyle = N.bg; ctx.font = `600 ${11 * su}px ${NUM_FONT}`;
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(String(cc), bx, by + 0.5 * u);
+        ctx.fillText(String(cc), bx, by + 0.5 * su);
       }
+      ctx.restore();
 
       if (isNext) {
-        ctx.font = `700 ${9 * u}px ${NUM_FONT}`; setLS(`${0.72 * u}px`);
-        const tw = ctx.measureText('NEXT').width, tagW = tw + 14 * u, tagH = 15 * u;
-        const tx = fanL - 6 * u - tagW, ty = fanT + (se.big ? 24 : 16) * u;
-        rr(ctx, tx, ty, tagW, tagH, 6 * u); ctx.fillStyle = N.ink; ctx.fill();
+        ctx.font = `700 ${9 * su}px ${NUM_FONT}`; setLS(`${0.6 * su}px`);
+        const tw = ctx.measureText('NEXT').width, tagW = tw + 12 * su, tagH = 14 * su;
+        // Keep the tag on the outer side of the fan. If that would leave the
+        // screen (left-edge seats), park it under the name instead.
+        let tx = se.side === 'right' ? fanL + fanW + 6 * su : fanL - 6 * su - tagW;
+        let ty = fanT + Math.min(se.ch * 0.2, 16 * su);
+        if (tx < 2 * u || tx + tagW > W - 2 * u || tagW > fanW * 0.85) {
+          tx = Math.max(2 * u, Math.min(W - tagW - 2 * u, se.cx - tagW / 2));
+          ty = fanT + se.ch + (se.chipH || 26 * u) + 5 * su;
+        }
+        rr(ctx, tx, ty, tagW, tagH, 5 * su); ctx.fillStyle = N.ink; ctx.fill();
         ctx.fillStyle = N.bg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText('NEXT', tx + tagW / 2, ty + tagH / 2 + 0.5 * u);
+        ctx.fillText('NEXT', tx + tagW / 2, ty + tagH / 2 + 0.5 * su);
         setLS('0px');
       }
 
       // Name chip: [seat order] [colour dot] [name]
-      const chipH = 26 * u, chipY = fanT + se.ch + 8 * u;
+      const chipH = se.chipH || 26 * u, chipY = fanT + se.ch + 8 * u;
       const numStr = String(se.num);
-      ctx.font = `600 ${10 * u}px ${NUM_FONT}`;
+      ctx.font = `600 ${10 * su}px ${NUM_FONT}`;
       const numW = ctx.measureText(numStr).width;
-      const nameFs = (se.big ? 14 : 12.5) * u;
+      const nameFs = Math.max(9 * u, Math.min(14 * u, se.cw * 0.28));
       const nameFont = `${isCur || isNext ? 700 : 600} ${nameFs}px ${UI_FONT}`;
       ctx.font = nameFont;
-      const fixedW = 8 * u + numW + 6 * u + 8 * u + 6 * u + 11 * u;
+      const fixedW = 8 * su + numW + 6 * su + 8 * su + 6 * su + 11 * su;
       const nm = fitName(ctx, p.nickname || 'Player', se.blockW - fixedW);
       const chipW = fixedW + ctx.measureText(nm).width;
       const chipX = se.cx - chipW / 2;
@@ -1995,14 +2262,14 @@ const Renderer = (() => {
       rr(ctx, chipX, chipY, chipW, chipH, chipH / 2);
       ctx.strokeStyle = isCur ? N.gold : (isNext ? 'rgba(238,241,247,.9)' : 'rgba(255,255,255,.1)');
       ctx.lineWidth = Math.max(u, 0.8); ctx.stroke();
-      let cx2 = chipX + 8 * u;
+      let cx2 = chipX + 8 * su;
       const midY = chipY + chipH / 2;
       ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      ctx.font = `600 ${10 * u}px ${NUM_FONT}`; ctx.fillStyle = N.num;
-      ctx.fillText(numStr, cx2, midY + 0.5 * u);
-      cx2 += numW + 6 * u;
-      ctx.beginPath(); ctx.arc(cx2 + 4 * u, midY, 4 * u, 0, Math.PI * 2); ctx.fillStyle = se.color; ctx.fill();
-      cx2 += 8 * u + 6 * u;
+      ctx.font = `600 ${10 * su}px ${NUM_FONT}`; ctx.fillStyle = N.num;
+      ctx.fillText(numStr, cx2, midY + 0.5 * su);
+      cx2 += numW + 6 * su;
+      ctx.beginPath(); ctx.arc(cx2 + 4 * su, midY, 4 * su, 0, Math.PI * 2); ctx.fillStyle = se.color; ctx.fill();
+      cx2 += 8 * su + 6 * su;
       ctx.font = nameFont;
       ctx.fillStyle = isCur ? N.gold : (isNext ? '#ffffff' : '#dde3ee');
       ctx.fillText(nm, cx2, midY + 0.5 * u);
@@ -2012,13 +2279,53 @@ const Renderer = (() => {
     }
   }
 
+  // Visual center and angle of the rightmost card in a fan of `count` cards.
+  // The card is rotated around the pivot under its bottom edge, so the center
+  // is not the unrotated box. A draw lands on this point.
+  function seatFanCard(se, count) {
+    const k = Math.min(Math.max(count | 0, 0), se.maxFan);
+    if (k <= 0) return { cx: se.cx, cy: se.fanTop + se.ch / 2, rot: 0, w: se.cw, h: se.ch };
+    const c = k - 1;
+    const ang = (c - (k - 1) / 2) * se.rotStep * Math.PI / 180;
+    const fanW = se.cw + (k - 1) * se.step;
+    const left = se.cx - fanW / 2 + c * se.step;
+    const px = left + se.cw / 2;
+    const py = se.fanTop + se.ch * 1.2;
+    const vy = -se.ch * 0.7;
+    return {
+      cx: px - vy * Math.sin(ang),
+      cy: py + vy * Math.cos(ang),
+      rot: ang,
+      w: se.cw,
+      h: se.ch,
+    };
+  }
+
+  // The rightmost card of a seat fan — where a played card should lift off.
+  function seatFanTop(se) {
+    const card = seatFanCard(se, (se.p && se.p.cardCount) || 0);
+    return { cx: card.cx, cy: card.cy, rot: card.rot };
+  }
+
+  function nOpponentDrawLand(players, myId, W, H, playerId, cardCount) {
+    const S = nSeats(players, myId, W, H);
+    if (!S) return null;
+    const se = S.seats.find(s => s.id === playerId);
+    return se ? seatFanCard(se, cardCount) : null;
+  }
+
   function nGetOpponentPositions(players, myId, W, H) {
     const S = nSeats(players, myId, W, H);
     if (!S) return [];
     const rot = { top: 180, left: -90, right: 90 };
-    return S.seats.map(se => ({
-      id: se.id, side: se.side, cx: se.cx, cy: se.fanTop + se.ch / 2, rotation: rot[se.side], w: se.cw, h: se.ch,
-    }));
+    return S.seats.map(se => {
+      const top = seatFanTop(se);
+      return {
+        id: se.id, side: se.side, cx: se.cx, cy: se.fanTop + se.ch / 2,
+        rotation: rot[se.side], w: se.cw, h: se.ch,
+        playCx: top.cx, playCy: top.cy, playRot: top.rot,
+      };
+    });
   }
 
   // ── Center: deck, discard, chips ────────────────────────────────────────────
@@ -2043,6 +2350,11 @@ const Renderer = (() => {
     nDiamond(ctx, L.CX, L.CY, 192 * u, 22 * u, 'rgba(255,255,255,.015)', 'rgba(255,255,255,.09)', 1.5 * u);
 
     _pressWrap(ctx, 'deck', L.deckX + L.cw / 2, L.pileY + L.ch / 2);
+    const deckSc = deckBumpScale();
+    ctx.save();
+    ctx.translate(L.deckX + L.cw / 2, L.pileY + L.ch / 2);
+    ctx.scale(deckSc, deckSc);
+    ctx.translate(-(L.deckX + L.cw / 2), -(L.pileY + L.ch / 2));
     ctx.save(); ctx.globalAlpha = 0.5; nCardBack(ctx, L.deckX - 6 * u, L.pileY - 6 * u, L.cw, L.ch); ctx.restore();
     ctx.save(); ctx.globalAlpha = 0.75; nCardBack(ctx, L.deckX - 3 * u, L.pileY - 3 * u, L.cw, L.ch); ctx.restore();
     ctx.save();
@@ -2050,6 +2362,7 @@ const Renderer = (() => {
     rr(ctx, L.deckX, L.pileY, L.cw, L.ch, L.cw * 0.13); ctx.fillStyle = N.back; ctx.fill();
     ctx.restore();
     nCardBack(ctx, L.deckX, L.pileY, L.cw, L.ch);
+    ctx.restore();
     ctx.restore();
     rects.draw = { x: L.deckX, y: L.pileY, w: L.cw, h: L.ch };
 
@@ -2125,21 +2438,30 @@ const Renderer = (() => {
     ctx.fillText('SPECIAL', L.leftX, L.upY + 4 * u);
     ctx.fillText('MODE', L.leftX, L.upY + 15 * u);
 
-    // UNO!
+    // UNO! — lit only while you can call it or catch someone who didn't.
     if (!state.isSpectator || state.isGodMode) {
-      const hot = !!state.unoHighlight, pulse = osc(180);
+      const hot = !!state.unoHighlight, pulse = hot ? osc(180) : 0;
       _pressWrap(ctx, 'uno', L.leftX, L.dnY);
-      ctx.save(); shadow();
-      if (hot) { ctx.shadowColor = `rgba(255,255,255,${0.5 + pulse * 0.4})`; ctx.shadowBlur = (16 + pulse * 14) * u; ctx.shadowOffsetY = 0; }
-      nDiamond(ctx, L.leftX, L.dnY, D, dr, N.red);
-      ctx.restore();
-      nDiamond(ctx, L.leftX, L.dnY, D + 3 * u, dr + 1.5 * u, null,
-        hot ? `rgba(255,255,255,${0.6 + pulse * 0.4})` : 'rgba(209,52,61,.25)', 3 * u);
-      ctx.fillStyle = '#fff'; ctx.font = `700 ${14 * u}px ${NUM_FONT}`;
+      if (hot) {
+        ctx.save();
+        ctx.shadowColor = `rgba(255,255,255,${0.5 + pulse * 0.4})`;
+        ctx.shadowBlur = (16 + pulse * 14) * u; ctx.shadowOffsetY = 0;
+        nDiamond(ctx, L.leftX, L.dnY, D, dr, N.red);
+        ctx.restore();
+        nDiamond(ctx, L.leftX, L.dnY, D + 3 * u, dr + 1.5 * u, null,
+          `rgba(255,255,255,${0.6 + pulse * 0.4})`, 3 * u);
+        ctx.fillStyle = '#fff';
+      } else {
+        ctx.save(); ctx.globalAlpha = 0.55;
+        nDiamond(ctx, L.leftX, L.dnY, D, dr, N.panel, 'rgba(255,255,255,.1)', Math.max(u, 0.8));
+        ctx.restore();
+        ctx.fillStyle = N.muted;
+      }
+      ctx.font = `700 ${14 * u}px ${NUM_FONT}`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(state.isGodMode ? 'FINE' : 'UNO!', L.leftX, L.dnY + u);
       ctx.restore();
-      rects.uno = box(L.leftX, L.dnY);
+      if (hot) rects.uno = box(L.leftX, L.dnY);
     }
 
     // Current colour
@@ -2216,7 +2538,12 @@ const Renderer = (() => {
   function nDrawTurnIndicator(ctx, isMyTurn, W, H) {
     if (!isMyTurn) return;
     const L = nLayout(W, H), u = L.u;
+    const turnSc = chromeScale(_chrome.turnAt, 380);
     ctx.save();
+    ctx.globalAlpha = chromeAlpha(_chrome.turnAt, 180);
+    ctx.translate(L.CX, L.pillY);
+    ctx.scale(turnSc, turnSc);
+    ctx.translate(-L.CX, -L.pillY);
     ctx.font = `700 ${14 * u}px ${NUM_FONT}`;
     if ('letterSpacing' in ctx) ctx.letterSpacing = `${0.84 * u}px`;
     const label = 'YOUR TURN';
@@ -2274,25 +2601,37 @@ const Renderer = (() => {
   }
 
   function nDrawPlayerHand(ctx, cards, selIdx, scrollOff, W, H, flyingCardId, playableFlags) {
-    if (!cards || !cards.length) return { cardRects: [] };
-    const M = nHand(W, H, cards.length), u = M.u;
-    const rects = [];
+    if (!cards || !cards.length) { pruneHandPoses([]); return { cardRects: [] }; }
+    const live = [];
     for (let i = 0; i < cards.length; i++) {
-      const pos = M.at(i);
-      const playable = !!(playableFlags && playableFlags[i]);
-      const x = pos.x + scrollOff;
-      const y = pos.y - (playable ? 8 * u : 0);
-      const px = x + M.cw / 2, py = y + M.ch * 1.2;
-      const rect = { x, y, w: M.cw, h: M.ch, index: i, cardId: cards[i].id, rot: pos.rot, px, py };
-      rects.push(rect);
       if (flyingCardId && cards[i].id === flyingCardId) continue;
+      live.push(i);
+    }
+    const M = nHand(W, H, live.length), u = M.u;
+    const dt = beginHandFrame();
+    const rects = [];
+    const ids = [];
+    for (let vi = 0; vi < live.length; vi++) {
+      const i = live[vi];
+      const pos = M.at(vi);
+      const playable = !!(playableFlags && playableFlags[i]);
+      const bob = (playable && !REDUCED) ? Math.sin(performance.now() / 420 + i * 0.7) * (2.4 * u) : 0;
+      const x = pos.x + scrollOff;
+      const y = pos.y - (playable ? 8 * u : 0) - bob;
+      const pose = stepHandPose(cards[i].id, { x, y, rot: pos.rot, h: M.ch }, dt);
+      const px = pose.x + M.cw / 2, py = pose.y + M.ch * 1.2;
+      ids.push(cards[i].id);
+      rects.push({ x: pose.x, y: pose.y, w: M.cw, h: M.ch, index: i, cardId: cards[i].id, rot: pose.rot, px, py });
 
       ctx.save();
-      ctx.translate(px, py); ctx.rotate(pos.rot);
+      ctx.globalAlpha = pose.a;
+      ctx.translate(px, py);
+      ctx.rotate(pose.rot);
+      ctx.scale(pose.s, pose.s);
       const lx = -M.cw / 2, ly = -M.ch * 1.2;
       ctx.save();
-      ctx.shadowColor = 'rgba(0,0,0,.45)';
-      ctx.shadowBlur = 24 * u; ctx.shadowOffsetY = 14 * u;
+      ctx.shadowColor = 'rgba(0,0,0,.4)';
+      ctx.shadowBlur = 6 * u; ctx.shadowOffsetY = 5 * u;
       rr(ctx, lx, ly, M.cw, M.ch, M.cw * 0.13); ctx.fillStyle = N.back; ctx.fill();
       ctx.restore();
       nDrawCard(ctx, cards[i], lx, ly, M.cw, M.ch, { faceUp: true, selected: i === selIdx });
@@ -2306,6 +2645,7 @@ const Renderer = (() => {
       }
       ctx.restore();
     }
+    pruneHandPoses(ids);
     return { cardRects: rects, handY: M.baseTop, cardW: M.cw, cardH: M.ch };
   }
 
@@ -2327,6 +2667,36 @@ const Renderer = (() => {
     return { cx: W / 2, cy: M.baseTop + M.ch / 2, w: M.cw, h: M.ch, rotation: 0 };
   }
 
+  /**
+   * One card's layout slot in a hand of `count`, index `index`.
+   * x/y are the unrotated top-left (what the hand drawer eases toward).
+   * cx/cy are the card center AFTER the fan pivot rotation, which is where a
+   * DOM flyer with a center transform-origin should land.
+   */
+  function getHandSlot(W, H, count, index, scrollOff) {
+    const n = Math.max(1, count | 0);
+    const i = Math.max(0, Math.min(n - 1, index | 0));
+    const scroll = scrollOff || 0;
+    let x, y, w, h, rot;
+    if (isNew()) {
+      const M = nHand(W, H, n);
+      const pos = M.at(i);
+      x = pos.x + scroll;
+      y = pos.y;
+      w = M.cw; h = M.ch; rot = pos.rot;
+    } else {
+      const g = classicHandGeom(W, H, n, scroll);
+      x = g.sx + i * g.ov;
+      y = g.baseY;
+      w = g.cw; h = g.ch; rot = 0;
+    }
+    const px = x + w / 2;
+    const py = y + h * 1.2;
+    const vy = (y + h / 2) - py;
+    const c = Math.cos(rot), sn = Math.sin(rot);
+    return { x, y, w, h, rot, cx: px - vy * sn, cy: py + vy * c };
+  }
+
   // ── Overlays ────────────────────────────────────────────────────────────────
   function nPanel(ctx, x, y, w, h, u) {
     ctx.save();
@@ -2340,6 +2710,8 @@ const Renderer = (() => {
   function nDrawColorPicker(ctx, W, H) {
     const L = nLayout(W, H), u = L.u;
     ctx.fillStyle = 'rgba(11,15,26,.82)'; ctx.fillRect(0, 0, W, H);
+    ctx.save();
+    applyChromeIntro(ctx, W, H, _chrome.pickerAt);
     const sz = 96 * u, gap = 16 * u, tw = sz * 4 + gap * 3;
     const pw = tw + 64 * u, ph = sz + 140 * u;
     const px = L.CX - pw / 2, py = H / 2 - ph / 2;
@@ -2364,12 +2736,15 @@ const Renderer = (() => {
       ctx.restore();
       rects.push({ x: bx, y: sy, w: sz, h: sz, color: k });
     });
+    ctx.restore();
     return rects;
   }
 
   function nDrawWinScreen(ctx, name, isHost, W, H) {
     const L = nLayout(W, H), u = L.u;
     ctx.fillStyle = 'rgba(11,15,26,.85)'; ctx.fillRect(0, 0, W, H);
+    ctx.save();
+    applyChromeIntro(ctx, W, H, _chrome.winAt);
     const t = REDUCED ? 0 : Date.now() / 1000;
     ctx.save();
     const conf = [N_FACES.red.fill, N_FACES.yellow.fill, N_FACES.green.fill, N_FACES.blue.fill];
@@ -2405,10 +2780,12 @@ const Renderer = (() => {
       ctx.fillStyle = '#1f1500'; ctx.font = `700 ${14 * u}px ${NUM_FONT}`;
       ctx.fillText('Play again', L.CX, by + bh / 2 + u);
       ctx.restore();
+      ctx.restore();
       return { playAgain: { x: bx, y: by, w: bw, h: bh } };
     }
     ctx.fillStyle = N.muted; ctx.font = `600 ${13 * u}px ${UI_FONT}`;
     ctx.fillText('Waiting for host…', L.CX, py + ph - 40 * u);
+    ctx.restore();
     return {};
   }
 
@@ -2432,6 +2809,8 @@ const Renderer = (() => {
     getDeckPosition: pick(getDeckPosition, nGetDeckPosition),
     getDiscardPosition: pick(getDiscardPosition, nGetDiscardPosition),
     getOpponentPositions: pick(getOpponentPositions, nGetOpponentPositions),
+    opponentDrawLand: pick(classicOpponentDrawLand, nOpponentDrawLand),
     getHandTarget: pick(getHandTarget, nGetHandTarget),
+    getHandSlot, seedCardPose, clearHandPoses, noteChrome, bumpDeck,
   };
 })();

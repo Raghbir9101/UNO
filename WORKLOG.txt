@@ -952,4 +952,100 @@ FILES TOUCHED
 - Bumped main.js ?v=67, cache uno-v79.
 - Files: public/main.js, public/index.html, public/sw.js
 
+2026-12-16 — Play-surface motion: flights, fan, and callouts
+-----------------------------------------------------------
+- Hand cards ease into their slots instead of teleporting. The card in
+  flight is left out of the fan so the others close the gap.
+- A played card leaves from its real tilted pose and arcs onto the pile
+  at the same angle the pile card will use. It stays opaque until it
+  lands, then crossfades. Draws leave the deck at full size and land
+  on the exact fan slot. Opponent plays lift off the rightmost card of
+  that seat's fan.
+- Deal cards overlap (120ms stagger) instead of waiting for each land.
+  Drawn cards stay out of the hand until the flyer lands, so a draw
+  does not show two copies. Callouts sit on the discard pile.
+- Color picker, win panel, and YOUR TURN scale in. The deck dips when
+  a card leaves. Seat counts pop.
+- Verified in the browser on a bot table: deal flights, a play that
+  started at the fan angle (2.5° matched the slot) and landed on the
+  pile, the hand closing into an even fan, and the win panel.
+- Bumped renderer.js ?v=56, game.js ?v=45, cache uno-v81.
+  Restart the game server so /play serves the new script tags.
+- Files: public/game.js, public/renderer.js, public/main.js,
+  public/style.css, public/index.html, public/sw.js, server/index.js
+
+2026-12-16 — Seat fans scale with the number of players
+------------------------------------------------------
+- Each opponent's card fan now shrinks as the room fills. A 2-player
+  fan is the largest, a 4-player table stays large, and a 20-player
+  table uses a small fan that still fits between the top of the table
+  and your hand. Name chips, counts, and the NEXT tag scale with the
+  cards. The old table design uses the same gradual scale.
+- Checked in the browser at 2, 4, 8, 12, and 20 players. Fans stay
+  apart, and the lowest side seats sit above the hand.
+- Bumped renderer.js ?v=59, cache uno-v84.
+- Files: public/renderer.js, public/index.html, public/sw.js
+
+2026-12-16 — UNO button only when it matters, and the table lag
+--------------------------------------------------------------
+- The UNO button stays dim and ignores clicks until it can do something:
+  you are on one card and have not called, or someone else can be caught.
+  In god mode it stays live, because that button is Fine.
+- The lag after the larger seat fans was the card back. Bigger fans crossed
+  the cutoff that skipped the foil hatch and the drop shadow, so every
+  opponent card redrew that every frame. Seat fans now blit one cached
+  card back. The extra shadow under each fan card is gone, and the shadow
+  under your own hand is lighter.
+- Checked in the browser: drawing a 4-player table of 7-card fans costs
+  about 0.4ms. The button center reads muted gray on a normal turn and
+  lights when a catch is possible.
+- Bumped renderer.js ?v=60, game.js ?v=46, cache uno-v85.
+- Files: public/renderer.js, public/game.js, public/index.html, public/sw.js
+
+2026-12-16 — Card backs say PUF
+-----------------------------
+- The word on the back of a card is now PUF. That covers the default
+  Prism back, the Gold and Emerald backs, the fallback theme, and the
+  classic card style. Symbol backs (Galaxy, Lightning, Flames) are
+  unchanged. The UNO button and the one-card UNO pill still say UNO.
+- Checked in the browser: both the new back and the classic back draw
+  PUF inside the border, and a live seat fan shows it too.
+- Bumped renderer.js ?v=61, cosmetics.js ?v=4, cache uno-v86.
+- Files: public/renderer.js, public/shared/cosmetics.js, public/index.html,
+  public/sw.js
+
+2026-12-16 — Penalty cards and AFK plays snap into place
+-----------------------------------------------------
+- Cards from a +2, +4, +8, a forced draw stack, a lost challenge, or an
+  UNO fine appear in the hand immediately. They no longer fly off the deck.
+- A card played by an idle player appears on the discard pile immediately.
+  Bot plays and your own clicks still fly.
+- Checked in a bot game: a green +2 moved one opponent from 3 cards to 5
+  with no flight.
+- Bumped game.js ?v=47, main.js ?v=69, cache uno-v87.
+- Files: server/index.js, public/game.js, public/main.js, public/index.html,
+  public/sw.js
+
+2026-12-16 — Fines and idle plays fly like every other card
+---------------------------------------------------------
+- Reversed the snap-into-place change. A +2, +4, forced draw, challenge
+  loss, and an UNO fine (catch or god-mode fine) all fly from the deck
+  into that player's hand, same as a normal draw.
+- An idle player's card flies to the discard pile. From their own seat it
+  leaves the hand; everyone else sees it leave that player's fan.
+- Bumped game.js ?v=48, main.js ?v=70, cache uno-v88.
+- Files: server/index.js, public/game.js, public/main.js, public/index.html,
+  public/sw.js
+
+2026-12-16 — Opponent draws land on the fan
+-----------------------------------------
+- A card drawn by an opponent was flying to the middle of the seat and
+  spinning to 90° or 180°. It now ends on the rightmost card of that
+  fan, at that card's angle and size. The opening deal uses the same spot.
+- Checked frame by frame on a 4-player table. The last frame sat within
+  0.02px of the fan card, at 15° on every seat instead of -90/180/90.
+- Bumped renderer.js ?v=62, game.js ?v=49, main.js ?v=71, cache uno-v89.
+- Files: public/renderer.js, public/game.js, public/main.js,
+  public/index.html, public/sw.js
+
 

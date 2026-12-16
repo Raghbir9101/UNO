@@ -46,7 +46,9 @@ const Game = (() => {
   };
 
   let _flyingCardId    = null;  // card hidden from canvas while it flies
-  let _prevDiscardTop  = null;  // shown on the pile while our played card is in flight
+  let _prevDiscardTop  = null;  // shown on the pile while a played card is in flight
+  let _oppHold         = false; // opponent play: keep the previous top until their card lands
+  let _landRot         = null;  // degrees the new-UI top card will sit at; matched by the flyer
 
   let hitRegions = { cardRects: [], pileRects: {}, buttonRects: {}, colorRects: [], winRects: {} };
   let touchStartX = 0, scrollStartOffset = 0, isDragging = false, dragDist = 0;
@@ -55,8 +57,8 @@ const Game = (() => {
   // Tactile scale-down on tap/click for the on-canvas buttons. The pressed
   // button's id + timing lives here; the renderer reads the current animated
   // scale each frame via Renderer.setPress(). Springs back on release.
-  const PRESS_DOWN = 0.88;   // held scale while the pointer is down
-  const PRESS_MS   = 150;    // spring-back duration after release
+  const PRESS_DOWN = 0.9;    // held scale while the pointer is down
+  const PRESS_MS   = 240;    // spring-back duration after release (includes a small overshoot)
   let _press = { id: null, downAt: 0, upAt: 0 };
   function pressButton(id) { _press = { id, downAt: performance.now(), upAt: 0 }; }
   function releaseButton() { if (_press.id && !_press.upAt) _press.upAt = performance.now(); }
@@ -68,7 +70,8 @@ const Game = (() => {
     if (!_press.upAt) return { id: _press.id, scale: PRESS_DOWN };   // held down
     const t = (performance.now() - _press.upAt) / PRESS_MS;
     if (t >= 1) { _press = { id: null, downAt: 0, upAt: 0 }; return { id: null, scale: 1 }; }
-    const e = 1 - Math.pow(1 - t, 2);   // ease-out back to full size
+    const c = 1.7, u = t - 1;
+    const e = 1 + u * u * ((c + 1) * u + c); // easeOutBack — settles a touch past 1, then back
     return { id: _press.id, scale: PRESS_DOWN + (1 - PRESS_DOWN) * e };
   }
 
@@ -97,14 +100,22 @@ const Game = (() => {
     const el = document.createElement('div');
     el.className = 'anim-el ' + className;
     if (innerHTML) el.innerHTML = innerHTML;
+    // Callouts belong on the discard pile, not a fixed percentage of the window.
+    const anchored = /anim-(card-played|skip|reverse-spin|reverse-label|plus|uno-burst|color-ring|eliminated)/.test(className);
+    if (anchored && canvas && typeof Renderer !== 'undefined' && Renderer.getDiscardPosition) {
+      const cRect = canvas.getBoundingClientRect();
+      const d = Renderer.getDiscardPosition(canvas.width, canvas.height);
+      const x = cRect.left + d.cx * (cRect.width / canvas.width);
+      const y = cRect.top + d.cy * (cRect.height / canvas.height);
+      const drop = className.indexOf('anim-reverse-label') !== -1 ? 46 : 0;
+      el.classList.add('anim-anchored');
+      el.style.left = x + 'px';
+      el.style.top = (y + drop) + 'px';
+      el.style.margin = '0';
+    }
     animOverlay.appendChild(el);
     setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, duration + 200);
   }
-
-  // ── FLIP Animation State ──
-  // Store last-known card positions keyed by cardId so we can FLIP on hand change
-  let _prevCardPositions = {}; // { cardId: { x, y, w, h } }
-  let _pendingFlips = [];       // [ { el, dx, dy } ] DOM elements needing inversion
 
   function init(canvasEl, playerId, hostId) {
     canvas = canvasEl; ctx = canvas.getContext('2d');
@@ -173,6 +184,21 @@ const Game = (() => {
   const _frameInterval = _isTouch ? 1000 / 40 : 0;
   let _lastFrameTs = 0;
 
+  // The UNO button is live only when pressing it does something:
+  // you still owe a call, or someone else can be caught. God mode uses it to fine.
+  function unoActionAvailable() {
+    if (Game.isGodMode) return true;
+    if (Game.isSpectator) return false;
+    if (state.myHand.length === 1 && !_unoCalled) {
+      const mine = state.unoState[state.myId];
+      if (!mine || !mine.called) return true;
+    }
+    for (const [pid, entry] of Object.entries(state.unoState)) {
+      if (pid !== state.myId && entry && !entry.called) return true;
+    }
+    return false;
+  }
+
   function loop(ts) {
     if (!state.active) return;
     animFrameId = requestAnimationFrame(loop);
@@ -180,7 +206,7 @@ const Game = (() => {
     // RAF chain alive (scheduled above) means a render throw can't kill the loop.
     if (_frameInterval && ts - _lastFrameTs < _frameInterval) return;
     _lastFrameTs = ts || 0;
-    state.unoHighlight = Object.entries(state.unoState).some(([, u]) => !u.called);
+    state.unoHighlight = unoActionAvailable();
     try { render(); } catch(err) { console.error('Render error:', err); }
   }
 
@@ -188,6 +214,13 @@ const Game = (() => {
     const W = canvas.width, H = canvas.height;
     ctx.clearRect(0, 0, W, H);
     Renderer.setPress(currentPress()); // tactile press-scale for on-canvas buttons
+    if (Renderer.noteChrome) {
+      Renderer.noteChrome({
+        picker: state.showColorPicker,
+        win: !!state.winner,
+        turn: !Game.isSpectator && state.currentPlayer === state.myId && !state.winner,
+      });
+    }
     Renderer.drawBackground(ctx, W, H);
 
     if (state.winner) {
@@ -206,9 +239,8 @@ const Game = (() => {
     // Piles — while our played card is still flying, keep drawing the card it
     // is landing ON, so the new top doesn't pop in before the flight arrives
     let discardToDraw = state.discardTop;
-    if (_flyingCardId && state.discardTop && state.discardTop.id === _flyingCardId) {
-      discardToDraw = _prevDiscardTop;
-    }
+    const coverOwnPlay = _flyingCardId && state.discardTop && state.discardTop.id === _flyingCardId;
+    if (coverOwnPlay || _oppHold) discardToDraw = _prevDiscardTop || state.discardTop;
     hitRegions.pileRects = Renderer.drawPiles(ctx, discardToDraw, state.activeColor, state.drawPileCount, W, H);
 
     // Turn indicator — never for spectators (frees the band for the god bar)
@@ -230,8 +262,6 @@ const Game = (() => {
       : null;
     const hr = Renderer.drawPlayerHand(ctx, state.myHand, -1, state.scrollOffset, W, H, _flyingCardId, playableFlags);
     hitRegions.cardRects = hr.cardRects || [];
-    _prevCardPositions = {};
-    hr.cardRects.forEach(r => { _prevCardPositions[r.cardId] = { x: r.x, y: r.y, w: r.w, h: r.h }; });
 
     // Color picker overlay
     if (state.showColorPicker) {
@@ -307,6 +337,8 @@ const Game = (() => {
             Game.onSwapTarget?.(wildCardId, cr.color);
             return;
           }
+          const flyRect = (hitRegions.cardRects || []).find(r => r.cardId === wildCardId);
+          if (flyRect && wildCard) flyCardToDiscard(flyRect, wildCard);
           if (!_actionInFlight) {
             lockAction();
             Game.onPlayCard?.(wildCardId, cr.color);
@@ -422,125 +454,142 @@ const Game = (() => {
     }
   }
 
-  // ── Card Play: snapshot the real card pixels and animate that image ──────────
-  // No generic placeholder — the actual rendered card flies to the discard pile.
+  // ── Shared flight ────────────────────────────────────────────────────────────
+  // One curve from start to rest: easeOutQuart along the line, a sine arc that
+  // is zero at both ends, and a mid-flight scale breath that lands at 1:1.
+  const REDUCE_MOTION = (typeof matchMedia === 'function')
+    && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const PLAY_FLIGHT_MS = 520;
+  const DRAW_FLIGHT_MS = 440;
 
+  function easeOutQuart(p) { return 1 - Math.pow(1 - p, 4); }
+
+  function arcSample(p, dx, dy, rot, arc, s0, s1) {
+    const e = easeOutQuart(Math.min(1, Math.max(0, p)));
+    const lift = Math.sin(Math.min(1, Math.max(0, p)) * Math.PI);
+    return {
+      x: dx * e,
+      y: dy * e + arc * lift,
+      rot: rot * e,
+      s: s0 + (s1 - s0) * e + 0.07 * lift,
+    };
+  }
+
+  function applyFlyTransform(el, f) {
+    el.style.transform =
+      `translate(${f.x.toFixed(2)}px,${f.y.toFixed(2)}px) rotate(${f.rot.toFixed(2)}deg) scale(${f.s.toFixed(4)})`;
+  }
+
+  function runFly(el, ms, sample, onDone) {
+    if (REDUCE_MOTION) {
+      applyFlyTransform(el, sample(1));
+      onDone();
+      return;
+    }
+    const t0 = performance.now();
+    let done = false;
+    function finish() {
+      if (done) return;
+      done = true;
+      applyFlyTransform(el, sample(1));
+      onDone();
+    }
+    function frame(now) {
+      if (done) return;
+      const p = Math.min(1, (now - t0) / ms);
+      applyFlyTransform(el, sample(p));
+      if (p < 1) requestAnimationFrame(frame);
+      else finish();
+    }
+    requestAnimationFrame(frame);
+    setTimeout(finish, ms + 80);
+  }
+
+  // Degrees the landing card will wear. New UI rotates the top discard card;
+  // the flyer uses the same angle so the crossfade doesn't twist.
+  function previewLandRot() {
+    if (!Renderer.getDesign || Renderer.getDesign() !== 'new') return 0;
+    if (_landRot == null) _landRot = Math.random() * 10 - 5;
+    return _landRot;
+  }
+
+  // Where a hand card actually sits after the fan pivot, so the flyer
+  // starts on those pixels instead of the unrotated layout box.
+  function cardFlightOrigin(rect) {
+    const rot = rect.rot || 0;
+    const w = rect.w, h = rect.h;
+    let cx = rect.x + w / 2;
+    let cy = rect.y + h / 2;
+    if (rect.px != null && rect.py != null && rot) {
+      const vy = cy - rect.py;
+      cx = rect.px - vy * Math.sin(rot);
+      cy = rect.py + vy * Math.cos(rot);
+    }
+    return { x: cx - w / 2, y: cy - h / 2, rotDeg: rot * 180 / Math.PI };
+  }
+
+  function mountFlyer(snap, left, top, screenW, screenH, radius, z) {
+    snap.className = 'anim-el';
+    snap.style.cssText = `position:absolute;left:${left}px;top:${top}px;` +
+      `width:${screenW}px;height:${screenH}px;border-radius:${radius}px;` +
+      `transform:translate(0,0) scale(1);opacity:1;z-index:${z};` +
+      `transform-origin:50% 50%;will-change:transform,opacity;pointer-events:none;`;
+    animOverlay.appendChild(snap);
+    return snap;
+  }
+
+  // ── Card Play: the real card pixels travel to the discard pile ──────────────
   function flyCardToDiscard(cardRect, card) {
-    if (!animOverlay || !canvas) return;
+    if (!animOverlay || !canvas || !cardRect) return;
 
     const canvasRect = canvas.getBoundingClientRect();
     const scaleX = canvasRect.width  / canvas.width;
     const scaleY = canvasRect.height / canvas.height;
 
-    // Screen-space start (where the card is on screen)
-    const startLeft = canvasRect.left + cardRect.x * scaleX;
-    const startTop  = canvasRect.top  + cardRect.y * scaleY;
+    const origin = cardFlightOrigin(cardRect);
+    const startLeft = canvasRect.left + origin.x * scaleX;
+    const startTop  = canvasRect.top  + origin.y * scaleY;
     const screenW   = cardRect.w * scaleX;
     const screenH   = cardRect.h * scaleY;
 
-    // Render the card fresh onto an offscreen canvas using the Renderer.
-    // This is synchronous and reliable — no toDataURL decode race condition.
     const snap = document.createElement('canvas');
-    snap.width  = cardRect.w;
-    snap.height = cardRect.h;
-    const snapCtx = snap.getContext('2d');
-    // Temporarily tell Renderer to scale 1:1 for this offscreen draw
-    Renderer.drawCard(snapCtx, card, 0, 0, cardRect.w, cardRect.h, { faceUp: true });
+    snap.width  = Math.max(1, Math.round(cardRect.w));
+    snap.height = Math.max(1, Math.round(cardRect.h));
+    Renderer.drawCard(snap.getContext('2d'), card, 0, 0, snap.width, snap.height, { faceUp: true });
 
-    // Hide this card from the canvas so there's no duplicate while it flies
     _flyingCardId = card ? card.id : null;
 
-    // Use a canvas element directly as the animated element (no img decode wait)
-    const flyEl = snap;
-    flyEl.className = 'anim-el';
-    flyEl.style.position      = 'absolute';
-    flyEl.style.left          = startLeft + 'px';
-    flyEl.style.top           = startTop  + 'px';
-    flyEl.style.width         = screenW   + 'px';
-    flyEl.style.height        = screenH   + 'px';
-    flyEl.style.borderRadius  = Math.round(cardRect.w * 0.12 * scaleX) + 'px';
-    flyEl.style.transform     = 'translate(0,0) scale(1)';
-    flyEl.style.opacity       = '1';
-    flyEl.style.zIndex        = '620';
-    flyEl.style.willChange    = 'transform, opacity';
-    flyEl.style.pointerEvents = 'none';
-    // Motion trail in the card's color while it travels to the discard core
+    const flyEl = mountFlyer(snap, startLeft, startTop, screenW, screenH,
+      Math.round(cardRect.w * 0.12 * scaleX), 620);
     const trailColor = (card && typeof CardColors !== 'undefined' && CardColors[card.color])
       ? CardColors[card.color].fill
       : 'rgba(232,235,243,0.8)';
-    flyEl.style.boxShadow = `0 0 22px ${trailColor}, 0 0 44px 6px ${trailColor}55`;
-    animOverlay.appendChild(flyEl);
+    flyEl.style.boxShadow = `0 10px 24px rgba(0,0,0,0.35), 0 0 18px ${trailColor}`;
 
-    // Land on the exact discard pile position the renderer draws
     const W = canvas.width, H = canvas.height;
     const discard = Renderer.getDiscardPosition(W, H);
     const targetCX = canvasRect.left + discard.cx * scaleX;
     const targetCY = canvasRect.top  + discard.cy * scaleY;
-    const endX     = targetCX - screenW / 2;
-    const endY     = targetCY - screenH / 2;
+    const dx = (targetCX - screenW / 2) - startLeft;
+    const dy = (targetCY - screenH / 2) - startTop;
+    const endScale = discard.w / cardRect.w;
+    const landRot = previewLandRot();
+    const fromRot = origin.rotDeg;
+    const arc = -Math.min(86, Math.max(36, Math.hypot(dx, dy) * 0.16));
+    applyFlyTransform(flyEl, { x: 0, y: 0, rot: fromRot, s: 1 });
 
-    const randomAngle = (Math.random() * 14 - 7);
-    const TOTAL_MS  = 700; // total flight time
-    const LIFT_MS   = 140; // phase 1: lift
-    const TRAVEL_MS = 460; // phase 2: arc travel
-    const SETTLE_MS = 100; // phase 3: settle
-
-    // Phase 1 — Lift
-    flyEl.style.transition = `transform ${LIFT_MS}ms cubic-bezier(0.34,1.56,0.64,1)`;
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      flyEl.style.transform = 'translate(0, -22px) scale(1.12)';
-    }));
-
-    // Phase 2 — Arc travel via RAF
-    let _discardDone = false; // prevents double-fire from RAF + setTimeout race
-
-    function finishDiscard() {
-      if (_discardDone) return;
-      _discardDone = true;
-      // Jump to final position
-      flyEl.style.transition = `transform ${SETTLE_MS}ms ease-out, opacity 120ms ease`;
-      flyEl.style.transform =
-        `translate(${(endX-startLeft).toFixed(1)}px,${(endY-startTop).toFixed(1)}px) rotate(${randomAngle.toFixed(1)}deg) scale(1)`;
-      setTimeout(() => {
-        if (card && state.discardTop && state.discardTop.id === card.id) {
-          showDomAnim('anim-card-played', '', 900);
-        }
-        _flyingCardId = null;
-        flyEl.style.opacity = '0';
-        setTimeout(() => { if (flyEl.parentNode) flyEl.parentNode.removeChild(flyEl); }, 130);
-      }, SETTLE_MS + 20);
-    }
-
-    setTimeout(() => {
-      const liftedTop = startTop - 22;
-      const startTime = performance.now();
-      flyEl.style.transition = 'none';
-
-      function arcFrame(now) {
-        if (_discardDone) return;
-        const t   = Math.min(now - startTime, TRAVEL_MS);
-        const p   = t / TRAVEL_MS;
-        const ease = p < 0.5 ? 2*p*p : -1 + (4 - 2*p)*p;
-
-        const x   = (endX - startLeft)  * ease;
-        const y   = (liftedTop - startTop) + (endY - liftedTop) * ease
-                    + Math.sin(p * Math.PI) * -70; // upward arc
-        const sc  = 1.12 - 0.12 * ease;
-        const rot = randomAngle * ease;
-
-        flyEl.style.transform =
-          `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${rot.toFixed(1)}deg) scale(${sc.toFixed(3)})`;
-
-        if (t < TRAVEL_MS) {
-          requestAnimationFrame(arcFrame);
-        } else {
-          finishDiscard();
-        }
+    runFly(flyEl, PLAY_FLIGHT_MS, (p) => {
+      const f = arcSample(p, dx, dy, landRot - fromRot, arc, 1, endScale);
+      return { x: f.x, y: f.y, rot: fromRot + f.rot, s: f.s };
+    }, () => {
+      if (card && state.discardTop && state.discardTop.id === card.id) {
+        showDomAnim('anim-card-played', '', 700);
       }
-      requestAnimationFrame(arcFrame);
-      // Safety net: if tab is hidden and RAF stops, force-complete arc
-      setTimeout(finishDiscard, TRAVEL_MS + 50);
-    }, LIFT_MS);
+      _flyingCardId = null;
+      flyEl.style.transition = 'opacity 90ms linear';
+      flyEl.style.opacity = '0';
+      setTimeout(() => { if (flyEl.parentNode) flyEl.parentNode.removeChild(flyEl); }, 100);
+    });
   }
 
   // Client-side playability check (mirrors server isPlayable in gameLogic.js)
@@ -681,68 +730,31 @@ const Game = (() => {
     }
   }
 
-  // ── Feature 4 + FLIP: Hand Rearrangement ──
   function setHand(c) {
-    // Capture FIRST positions of cards still in the hand
-    const firstPositions = {};
-    for (const [cardId, pos] of Object.entries(_prevCardPositions)) {
-      firstPositions[cardId] = pos;
-    }
-
-    state.myHand = c;
-    if (state.selectedCardIndex >= c.length) state.selectedCardIndex = -1;
-
-    // After next render, LAST positions will be in hitRegions.cardRects
-    // Schedule FLIP on next frame (after canvas has re-rendered new positions)
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        flipHandCards(firstPositions);
-      });
-    });
+    state.myHand = c || [];
+    if (state.selectedCardIndex >= state.myHand.length) state.selectedCardIndex = -1;
   }
 
-  function flipHandCards(firstPositions) {
-    if (!animOverlay || !canvas) return;
-    const canvasRect = canvas.getBoundingClientRect();
-    const scaleX = canvasRect.width / canvas.width;
-    const scaleY = canvasRect.height / canvas.height;
+  // An idle player's own card never got a click, so launch it from the hand
+  // the same way a tap would. Call this before the hand drops that card.
+  function flyCardFromHand(card) {
+    if (!card || !canvas) return;
+    const live = (hitRegions.cardRects || []).find(r => r.cardId === card.id);
+    if (live) { flyCardToDiscard(live, card); return; }
+    const idx = state.myHand.findIndex(c => c.id === card.id);
+    if (idx === -1 || !Renderer.getHandSlot) return;
+    const slot = Renderer.getHandSlot(canvas.width, canvas.height, state.myHand.length, idx, state.scrollOffset);
+    flyCardToDiscard({
+      x: slot.x, y: slot.y, w: slot.w, h: slot.h, rot: slot.rot || 0,
+      px: slot.x + slot.w / 2, py: slot.y + slot.h * 1.2,
+    }, card);
+  }
 
-    for (const r of hitRegions.cardRects) {
-      const first = firstPositions[r.cardId];
-      if (!first) continue; // new card — skip FLIP, just appears
-
-      // Convert canvas coords → screen coords for both positions
-      const fx = canvasRect.left + first.x * scaleX;
-      const fy = canvasRect.top  + first.y * scaleY;
-      const lx = canvasRect.left + r.x * scaleX;
-      const ly = canvasRect.top  + r.y * scaleY;
-
-      const dx = fx - lx;
-      const dy = fy - ly;
-
-      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue; // no movement needed
-
-      // Create ghost element at LAST position, but offset to FIRST position
-      const ghost = document.createElement('div');
-      ghost.className = 'anim-el anim-card-fly';
-      ghost.style.left    = lx + 'px';
-      ghost.style.top     = ly + 'px';
-      ghost.style.width   = (first.w * scaleX) + 'px';
-      ghost.style.height  = (first.h * scaleY) + 'px';
-      ghost.style.opacity = '0.85';
-      ghost.style.zIndex  = '400';
-      ghost.style.transform = `translate(${dx}px, ${dy}px)`; // Invert: place at FIRST
-      animOverlay.appendChild(ghost);
-
-      // PLAY: animate from FIRST back to LAST (dx,dy → 0,0)
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        ghost.style.transition = 'transform 150ms ease-out, opacity 150ms ease-out';
-        ghost.style.transform  = 'translate(0, 0)';
-        ghost.style.opacity    = '0';
-      }));
-
-      setTimeout(() => { if (ghost.parentNode) ghost.parentNode.removeChild(ghost); }, 280);
-    }
+  // Place a card that just flew in so the fan eases a scale settle instead of popping.
+  function primeHandCard(cardId, index, count) {
+    if (!canvas || !Renderer.seedCardPose || !Renderer.getHandSlot || !cardId) return;
+    const slot = Renderer.getHandSlot(canvas.width, canvas.height, count, index, state.scrollOffset);
+    Renderer.seedCardPose(cardId, { x: slot.x, y: slot.y, rot: slot.rot, s: 1, a: 1 });
   }
 
   function updateGameState(gs) {
@@ -787,18 +799,18 @@ const Game = (() => {
       scrollOffset: 0, showColorPicker: false, pendingDraw: 0, pendingDrawType: null,
       unoState: {}, hasDrawnThisTurn: false,
     });
-    _prevCardPositions = {};
+    _flyingCardId = null;
+    _oppHold = false;
+    _landRot = null;
+    if (Renderer.clearHandPoses) Renderer.clearHandPoses();
     unlockAction();  // clear any stale lock from the previous round
     _unoCalled = false; // clear UNO call guard for next game
     if (animOverlay) animOverlay.innerHTML = '';
   }
 
   // ── Unified card flight: deck → any player ───────────────────────────────────
-  // Uses Renderer layout helpers for pixel-perfect source/target positions.
-  // opts: { toSelf, targetPlayerId, onLand }
-  //   toSelf        — true = fly to local hand, false = fly to opponent
-  //   targetPlayerId — required when !toSelf, used to find the exact opponent slot
-  //   onLand        — callback fired the instant the card reaches its destination
+  // opts: { toSelf, targetPlayerId, handCount, handIndex, onLand }
+  // handCount/handIndex land the card on the exact fan slot it will occupy.
   function flyCardToPlayer(opts = {}) {
     if (!animOverlay || !canvas) { opts.onLand?.(); return; }
     const { toSelf = true, targetPlayerId = null, onLand = null } = opts;
@@ -808,104 +820,79 @@ const Game = (() => {
     const scaleX = cRect.width  / W;
     const scaleY = cRect.height / H;
 
-    // ── Source: exact deck center ──
     const deck = Renderer.getDeckPosition(W, H);
     const startL = cRect.left + (deck.cx - deck.w / 2) * scaleX;
     const startT = cRect.top  + (deck.cy - deck.h / 2) * scaleY;
     const screenW = deck.w * scaleX;
     const screenH = deck.h * scaleY;
 
-    // ── Target: exact player position ──
-    // In god mode the watched player's hand sits at the bottom, so route their
-    // incoming cards there even though the spectator's myId is different.
-    let targetCX, targetCY, targetRot;
-    let oppSlot = null;
+    let targetCX, targetCY, targetRot = 0, targetScale = 1;
     const flyToHand = toSelf || (Game.isGodMode && targetPlayerId && targetPlayerId === (state.viewId || Game.spectatingPlayerId));
-    if (flyToHand) {
+    if (flyToHand && Renderer.getHandSlot && opts.handCount > 0 && opts.handIndex >= 0) {
+      const slot = Renderer.getHandSlot(W, H, opts.handCount, opts.handIndex, state.scrollOffset);
+      targetCX = cRect.left + slot.cx * scaleX;
+      targetCY = cRect.top  + slot.cy * scaleY;
+      targetRot = (slot.rot || 0) * 180 / Math.PI;
+      targetScale = slot.w / deck.w;
+    } else if (flyToHand) {
       const hand = Renderer.getHandTarget(W, H);
       targetCX = cRect.left + hand.cx * scaleX;
       targetCY = cRect.top  + hand.cy * scaleY;
-      targetRot = 0;
+      targetScale = hand.w / deck.w;
     } else {
-      // Find opponent slot
-      const oppPositions = Renderer.getOpponentPositions(state.players, state.viewId || state.myId, W, H);
-      const slot = oppPositions.find(o => o.id === targetPlayerId);
-      oppSlot = slot || null;
-      if (slot) {
-        targetCX  = cRect.left + slot.cx * scaleX;
-        targetCY  = cRect.top  + slot.cy * scaleY;
-        targetRot = slot.rotation;
+      // Land on the rightmost card of the fan this draw will leave behind,
+      // at that card's angle. The old target was the seat center spun to
+      // 90° or 180°, so the card never met the fan.
+      const viewId = state.viewId || state.myId;
+      let land = null;
+      if (Renderer.opponentDrawLand && opts.landCount > 0) {
+        land = Renderer.opponentDrawLand(state.players, viewId, W, H, targetPlayerId, opts.landCount);
+      }
+      if (!land) {
+        const found = Renderer.getOpponentPositions(state.players, viewId, W, H)
+          .find(o => o.id === targetPlayerId);
+        if (found && found.playCx != null) {
+          land = { cx: found.playCx, cy: found.playCy, rot: found.playRot || 0, w: found.w, h: found.h };
+        } else if (found) {
+          land = {
+            cx: found.cx, cy: found.cy,
+            rot: (found.rotation || 0) * Math.PI / 180,
+            w: found.w, h: found.h,
+          };
+        }
+      }
+      if (land) {
+        targetCX = cRect.left + land.cx * scaleX;
+        targetCY = cRect.top  + land.cy * scaleY;
+        targetRot = (land.rot || 0) * 180 / Math.PI;
+        targetScale = land.w / deck.w;
       } else {
-        // Fallback: top center
         targetCX = cRect.left + cRect.width * 0.5;
         targetCY = cRect.top  + cRect.height * 0.1;
-        targetRot = 180;
+        targetRot = 0;
+        targetScale = 0.4;
       }
     }
-    const targetL = targetCX - screenW / 2;
-    const targetT = targetCY - screenH / 2;
 
-    // ── Render card-back onto offscreen canvas ──
     const snap = document.createElement('canvas');
-    snap.width  = Math.round(deck.w);
-    snap.height = Math.round(deck.h);
+    snap.width  = Math.max(1, Math.round(deck.w));
+    snap.height = Math.max(1, Math.round(deck.h));
     Renderer.drawCard(snap.getContext('2d'), null, 0, 0, snap.width, snap.height, { faceUp: false });
+    mountFlyer(snap, startL, startT, screenW, screenH, snap.width * 0.12 * scaleX, 900);
+    if (Renderer.bumpDeck) Renderer.bumpDeck();
 
-    snap.className = 'anim-el';
-    snap.style.cssText = `position:absolute;left:${startL}px;top:${startT}px;` +
-      `width:${screenW}px;height:${screenH}px;` +
-      `border-radius:${snap.width * 0.12 * scaleX}px;` +
-      `transform:translate(0,0) scale(0.95) rotate(0deg);opacity:1;z-index:900;` +
-      `will-change:transform;pointer-events:none;`;
-    animOverlay.appendChild(snap);
+    const dx = (targetCX - screenW / 2) - startL;
+    const dy = (targetCY - screenH / 2) - startT;
+    const arc = flyToHand ? -42 : -28;
 
-    // ── Animation: 400ms easeOutCubic, no fade, visible arc, smooth rotation ──
-    const FLIGHT_MS = 400;
-    const startTime = performance.now();
-    const dx = targetL - startL;
-    const dy = targetT - startT;
-    // Visible arc: 35px upward
-    const arcH = toSelf ? -35 : -35;
-    // Target scale: full size for self/watched hand, actual seat card size for opponents
-    const targetScale = flyToHand ? 1.0 : (oppSlot ? oppSlot.w / deck.w : 0.4);
-
-    let _done = false; // prevents double-fire from RAF + setTimeout race
-
-    function finishFlight() {
-      if (_done) return;
-      _done = true;
-      // Jump to final position
-      snap.style.transform =
-        `translate(${dx.toFixed(1)}px,${(dy).toFixed(1)}px) scale(${targetScale.toFixed(3)}) rotate(${targetRot.toFixed(1)}deg)`;
+    applyFlyTransform(snap, { x: 0, y: 0, rot: 0, s: 1 });
+    runFly(snap, DRAW_FLIGHT_MS, (p) => arcSample(p, dx, dy, targetRot, arc, 1, targetScale), () => {
       onLand?.();
-      snap.classList.add('holo-land');
-      setTimeout(() => { if (snap.parentNode) snap.parentNode.removeChild(snap); }, 200);
-    }
-
-    function frame(now) {
-      if (_done) return;
-      const t = Math.min(now - startTime, FLIGHT_MS);
-      const p = t / FLIGHT_MS;
-      // easeOutCubic
-      const ease = 1 - Math.pow(1 - p, 3);
-
-      const x   = dx * ease;
-      const y   = dy * ease + Math.sin(p * Math.PI) * arcH;
-      const sc  = 0.95 + (targetScale - 0.95) * ease;  // 0.95 → targetScale
-      const rot = targetRot * ease;     // 0° → target orientation
-
-      snap.style.transform =
-        `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${sc.toFixed(3)}) rotate(${rot.toFixed(1)}deg)`;
-
-      if (t < FLIGHT_MS) {
-        requestAnimationFrame(frame);
-      } else {
-        finishFlight();
-      }
-    }
-    requestAnimationFrame(frame);
-    // Safety net: if tab is hidden and RAF stops, force-complete after FLIGHT_MS
-    setTimeout(finishFlight, FLIGHT_MS + 50);
+      // Hold two frames so the canvas card is already drawn in the same pixels.
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (snap.parentNode) snap.parentNode.removeChild(snap);
+      }));
+    });
   }
 
   // ── Quick Emote: speech bubble anchored to the sender's seat ────────────────
@@ -961,29 +948,55 @@ const Game = (() => {
   // Animate a card-back flying FROM an opponent's seat TO the discard pile.
   // playerId locates the exact seat via getOpponentPositions; side is only a
   // fallback for the rare case the player isn't in the layout (just left, etc.)
+  function armIncomingDiscard() { _oppHold = true; }
+
   function flyCardFromOpponentToDiscard(side, playerId) {
-    if (!animOverlay || !canvas) return;
+    if (!animOverlay || !canvas) { _oppHold = false; return; }
+    _oppHold = true;
+    // Lock the pile tilt now. discard_land and the flight are both deferred,
+    // and whichever runs first has to use the same angle.
+    previewLandRot();
+    // Capture the top card of the fan before game_state drops the count.
+    let origin = null;
+    if (Renderer.getOpponentPositions) {
+      const slot = Renderer.getOpponentPositions(
+        state.players, state.viewId || state.myId, canvas.width, canvas.height
+      ).find(o => o.id === playerId);
+      if (slot && slot.playCx != null) {
+        origin = { cx: slot.playCx, cy: slot.playCy, rot: slot.playRot || 0, w: slot.w };
+      }
+    }
+    // game_state (with the new top card) is delivered in the same turn, just
+    // after card_effect. Snapshot on the next frame so the flyer is the real face.
+    requestAnimationFrame(() => startOpponentFlight(side, playerId, origin));
+  }
+
+  function startOpponentFlight(side, playerId, origin) {
+    if (!animOverlay || !canvas) { _oppHold = false; return; }
 
     const cRect  = canvas.getBoundingClientRect();
     const scaleX = cRect.width  / canvas.width;
     const scaleY = cRect.height / canvas.height;
     const W = canvas.width, H = canvas.height;
 
-    // Target: the exact discard pile the renderer draws — the flying element is
-    // pile-card-sized and lands scale 1, so it matches the discardTop underneath
     const discard = Renderer.getDiscardPosition(W, H);
     const screenW = discard.w * scaleX;
     const screenH = discard.h * scaleY;
     const tgtCX = cRect.left + discard.cx * scaleX;
     const tgtCY = cRect.top  + discard.cy * scaleY;
 
-    // Source: the player's exact seat
-    let srcCX = null, srcCY = null;
-    const slot = Renderer.getOpponentPositions(state.players, state.viewId || state.myId, W, H)
+    let srcCX = null, srcCY = null, fromRot = 0, startScale = 0.45;
+    const slot = origin ? null : Renderer.getOpponentPositions(state.players, state.viewId || state.myId, W, H)
       .find(o => o.id === playerId);
-    if (slot) {
+    if (origin) {
+      srcCX = cRect.left + origin.cx * scaleX;
+      srcCY = cRect.top  + origin.cy * scaleY;
+      fromRot = (origin.rot || 0) * 180 / Math.PI;
+      startScale = origin.w / discard.w;
+    } else if (slot) {
       srcCX = cRect.left + slot.cx * scaleX;
       srcCY = cRect.top  + slot.cy * scaleY;
+      startScale = slot.w / discard.w;
     } else if (side === 'left') {
       srcCX = cRect.left + cRect.width * 0.08;
       srcCY = cRect.top  + cRect.height * 0.45;
@@ -991,77 +1004,47 @@ const Game = (() => {
       srcCX = cRect.left + cRect.width * 0.92;
       srcCY = cRect.top  + cRect.height * 0.45;
     } else {
-      // top
       srcCX = cRect.left + cRect.width * 0.50;
       srcCY = cRect.top  + cRect.height * 0.10;
     }
 
-    // Start at the seat's actual card size, grow to pile size
-    const START_SCALE = slot ? slot.w / discard.w : 0.45;
     const startL = srcCX - screenW / 2;
     const startT = srcCY - screenH / 2;
-    const endL   = tgtCX - screenW / 2;
-    const endT   = tgtCY - screenH / 2;
+    const dx = (tgtCX - screenW / 2) - startL;
+    const dy = (tgtCY - screenH / 2) - startT;
+    const landRot = previewLandRot();
 
-    // Draw a card-back onto an offscreen canvas
+    const face = state.discardTop;
     const snap = document.createElement('canvas');
-    snap.width  = Math.round(discard.w);
-    snap.height = Math.round(discard.h);
-    Renderer.drawCard(snap.getContext('2d'), null, 0, 0, snap.width, snap.height, { faceUp: false });
+    snap.width  = Math.max(1, Math.round(discard.w));
+    snap.height = Math.max(1, Math.round(discard.h));
+    Renderer.drawCard(snap.getContext('2d'), face || null, 0, 0, snap.width, snap.height, { faceUp: !!face });
+    mountFlyer(snap, startL, startT, screenW, screenH, snap.width * 0.12 * scaleX, 615);
+    applyFlyTransform(snap, { x: 0, y: 0, rot: fromRot, s: startScale });
 
-    snap.className = 'anim-el';
-    snap.style.cssText = `position:absolute;left:${startL}px;top:${startT}px;` +
-      `width:${screenW}px;height:${screenH}px;` +
-      `border-radius:${snap.width * 0.12 * scaleX}px;` +
-      `transform:translate(0,0) scale(${START_SCALE});opacity:1;z-index:615;` +
-      `will-change:transform,opacity;pointer-events:none;`;
-    animOverlay.appendChild(snap);
-
-    const duration  = 750;
-    const startTime = performance.now();
-    const randomAngle = (Math.random() * 10 - 5);
-    let _oppDone = false; // prevents double-fire from RAF + setTimeout race
-
-    function finishOppFlight() {
-      if (_oppDone) return;
-      _oppDone = true;
-      // Jump to final position and remove
-      snap.style.transform = `translate(${(endL - startL).toFixed(1)}px,${(endT - startT).toFixed(1)}px) rotate(${randomAngle.toFixed(1)}deg) scale(1)`;
+    const arc = -Math.min(92, Math.max(40, Math.hypot(dx, dy) * 0.18));
+    runFly(snap, 560, (p) => {
+      const f = arcSample(p, dx, dy, landRot - fromRot, arc, startScale, 1);
+      return { x: f.x, y: f.y, rot: fromRot + f.rot, s: f.s };
+    }, () => {
+      _oppHold = false;
+      snap.style.transition = 'opacity 80ms linear';
       snap.style.opacity = '0';
-      setTimeout(() => { if (snap.parentNode) snap.parentNode.removeChild(snap); }, 50);
-    }
-
-    function arcFrame(now) {
-      if (_oppDone) return;
-      const t    = Math.min(now - startTime, duration);
-      const p    = t / duration;
-      const ease = p < 0.5 ? 2*p*p : -1+(4-2*p)*p;
-      const arcY = Math.sin(p * Math.PI) * -80;
-      const x    = (endL - startL) * ease;
-      const y    = (endT - startT) * ease + arcY;
-      const sc   = START_SCALE + (1 - START_SCALE) * ease;
-      // Fade only at the very end, once the card has landed on the pile
-      const op   = p > 0.85 ? 1 - (p - 0.85) / 0.15 : 1;
-      snap.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${(randomAngle*ease).toFixed(1)}deg) scale(${sc.toFixed(3)})`;
-      snap.style.opacity   = op.toFixed(3);
-      if (t < duration) {
-        requestAnimationFrame(arcFrame);
-      } else {
-        finishOppFlight();
-      }
-    }
-    requestAnimationFrame(arcFrame);
-    // Safety net: if tab is hidden and RAF stops, force-complete
-    setTimeout(finishOppFlight, duration + 50);
+      setTimeout(() => { if (snap.parentNode) snap.parentNode.removeChild(snap); }, 90);
+    });
   }
 
   // Managed by Renderer.drawPiles — we track discardStack with rotations/offsets
   const discardStack = []; // Array of { rot, ox, oy }
   function addDiscardEntry() {
+    const rot = (Renderer.getDesign && Renderer.getDesign() === 'new')
+      ? (_landRot != null ? _landRot : (Math.random() * 10 - 5))
+      : (Math.random() * 8 - 4);
+    _landRot = null;
     discardStack.push({
-      rot: (Math.random() * 8 - 4),   // -4 to +4 degrees
-      ox:  (Math.random() * 4 - 2),   // -2 to +2 px
-      oy:  (Math.random() * 4 - 2),
+      rot,
+      ox: (Math.random() * 4 - 2),
+      oy: (Math.random() * 4 - 2),
     });
     if (discardStack.length > 8) discardStack.shift();
   }
@@ -1257,6 +1240,7 @@ const Game = (() => {
     init, destroy, state, setPlayers, setHand, updateGameState,
     setWinner, resetGame, triggerAnimation, resizeCanvas, discardStack, showDomAnim,
     setTurnTimer, flyCardToPlayer, showEmoteBubble, playSevenWithSwap, playSwapWithTarget,
+    primeHandCard, flyCardFromHand, armIncomingDiscard,
     applyGodView, resolveSpectatingPlayer,
     isCardPlayable: clientIsPlayable,
     onPlayCard: null, onDrawCard: null, onPassTurn: null, onCallUno: null,

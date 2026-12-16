@@ -108,13 +108,23 @@
   // ── Draw animation sync ────────────────────────────────────────────────────
   // When a multi-card draw happens, we reveal cards one-by-one in sync with
   // the fly animation instead of applying the full hand/count instantly.
-  const CARD_FLY_MS = 400; // ms a single card takes to fly (must match FLIGHT_MS in game.js)
-  const CARD_STAGGER = 180; // ms between staggered cards (visible gap for +card draws)
+  const CARD_FLY_MS = 440; // ms a single card takes to fly (must match DRAW_FLIGHT_MS in game.js)
+  const CARD_STAGGER = 140; // ms between staggered cards (visible gap for +card draws)
   // When a draw is forced by another player's +card, hold the draw animation so
   // the +card is first seen flying to the discard pile (otherwise both happen
   // at once and the penalty cards appear to arrive out of nowhere).
-  const FORCED_DRAW_DELAY_MS = 1000;
+  const FORCED_DRAW_DELAY_MS = 700;
+  const DEAL_STAGGER_MS = 120; // launch gap for the opening deal (flights overlap)
   let _pendingSelfDrawDelay = 0; // set by player_drew, consumed by hand_updated
+  // Set when the server plays a card for us because we went idle. The next
+  // hand update that drops exactly one card launches it to the pile.
+  let _afkSelfPlay = false;
+  let _afkSelfTimer = null;
+  // Self draws: the new cards stay out of the fan until each flyer lands.
+  // hand_updated often arrives before player_drew (voluntary draw) or after it
+  // (+card). Either order reveals on land, never as a pop.
+  let _drawAnim = null; // { baseIds, landed, expected, hand }
+  let _incomingHand = null;
   let _bufferedHand = null;          // full hand stored while incremental reveal runs
   let _handAnimating = false;         // true while self draw animation is in progress
   const _drawAnimPlayers = new Set(); // playerIds currently mid draw-animation (for others)
@@ -1481,7 +1491,6 @@
     // Cards are dealt SEQUENTIALLY — each card waits for the previous
     // to land before the next launches, ensuring perfect sync.
     const CARDS_EACH = (data.settings && Number(data.settings.startingCards)) || 7;
-    const DEAL_GAP = 20; // ms pause after a card lands before next launches
 
     // Build deal order starting from local player
     const myIdx = playerOrder.findIndex(p => p.id === myPlayerId);
@@ -1498,46 +1507,78 @@
 
     const totalCards = CARDS_EACH * N;
 
-    // Sequential deal: launch card N, wait for it to land + DEAL_GAP, then launch N+1
+    // Overlapping deal: the next card launches while the previous is still in
+    // the air. Each card still reveals itself only when it lands.
     function dealCard(seq) {
-      if (seq >= totalCards) return; // all cards dealt
+      if (seq >= totalCards) return;
 
       const playerSlot = seq % N;
       const dp = dealOrder[playerSlot];
       const isLastCard = seq === totalCards - 1;
+      const dealt = Math.floor(seq / N);
+      const selfIndex = dp.toSelf ? dealt : -1;
 
       Game.flyCardToPlayer({
         toSelf: dp.toSelf,
         targetPlayerId: dp.toSelf ? null : dp.id,
+        handCount: dp.toSelf ? selfIndex + 1 : 0,
+        handIndex: dp.toSelf ? selfIndex : -1,
+        landCount: dp.toSelf ? 0 : dealt + 1,
         onLand: () => {
-          // Card has visually arrived — sync state NOW
           const pl = Game.state.players.find(x => x.id === dp.id);
           if (pl) pl.cardCount++;
 
-          // Reveal one hand card in sync when dealt to local player
           if (dp.toSelf && _bufferedDealHand) {
-            const selfCount = Game.state.players.find(x => x.id === myPlayerId)?.cardCount || 0;
-            Game.state.myHand = _bufferedDealHand.slice(0, selfCount);
-          }
-
-          // Last card of the whole deal
-          if (isLastCard) {
+            const slice = _bufferedDealHand.slice(0, selfIndex + 1);
+            const newest = slice[selfIndex];
+            if (newest) Game.primeHandCard(newest.id, selfIndex, slice.length);
+            if (isLastCard) {
+              Game.setHand(_bufferedDealHand);
+              _bufferedDealHand = null;
+              _dealInProgress = false;
+            } else {
+              Game.setHand(slice);
+            }
+          } else if (isLastCard) {
             if (_bufferedDealHand) {
-              Game.setHand(_bufferedDealHand); // final proper setHand
+              Game.setHand(_bufferedDealHand);
               _bufferedDealHand = null;
             }
             _dealInProgress = false;
-          } else {
-            // Chain: launch next card after a short gap
-            setTimeout(() => dealCard(seq + 1), DEAL_GAP);
           }
         },
       });
+
+      if (!isLastCard) setTimeout(() => dealCard(seq + 1), DEAL_STAGGER_MS);
     }
 
     // Kick off the first card
     dealCard(0);
   });
+
+  function flushDrawReveal() {
+    const d = _drawAnim;
+    if (!d || !d.hand) return;
+    const fresh = d.hand.filter(c => !d.baseIds.has(c.id));
+    const showFresh = fresh.slice(0, d.landed);
+    const allow = new Set(d.baseIds);
+    showFresh.forEach(c => allow.add(c.id));
+    const ordered = d.hand.filter(c => allow.has(c.id));
+    showFresh.forEach(c => {
+      const idx = ordered.findIndex(x => x.id === c.id);
+      if (idx !== -1) Game.primeHandCard(c.id, idx, ordered.length);
+    });
+    const done = d.landed >= fresh.length && d.landed >= d.expected;
+    if (done) {
+      Game.setHand(d.hand);
+      _drawAnim = null;
+      _incomingHand = null;
+      _handAnimating = false;
+    } else if (ordered.length !== Game.state.myHand.length) {
+      Game.setHand(ordered);
+      _handAnimating = true;
+    }
+  }
 
   socket.on('hand_updated', (data) => {
     // The server sends hand_updated BEFORE game_started, so _dealInProgress is
@@ -1548,39 +1589,51 @@
       return;
     }
 
-    // Consume any hold requested by a forced draw — the server sends player_drew
-    // (which sets this) before hand_updated, so it's ready by the time we're here
-    const baseDelay = _pendingSelfDrawDelay;
     _pendingSelfDrawDelay = 0;
+    const newCards = data.cards || [];
+    const have = new Set(Game.state.myHand.map(c => c.id));
+    const added = newCards.filter(c => !have.has(c.id)).length;
 
-    const prevLen = Game.state.myHand.length;
-    const newCards = data.cards;
-    const added = newCards.length - prevLen;
+    // Idle auto-play: this hand update is the card leaving. Fly it off the
+    // fan before the hand (and then the pile) updates, same as a tap.
+    if (_afkSelfPlay) {
+      const removed = Game.state.myHand.filter(c => c && !new Set(newCards.map(n => n.id)).has(c.id));
+      if (removed.length === 1) {
+        _afkSelfPlay = false;
+        clearTimeout(_afkSelfTimer);
+        Game.flyCardFromHand(removed[0]);
+      }
+    }
 
-    // Single card or removal — apply immediately
-    if (added <= 1) {
+    if (added <= 0) {
+      _drawAnim = null;
+      _incomingHand = null;
+      _handAnimating = false;
       Game.setHand(newCards);
       return;
     }
 
-    // Multi-card draw: reveal one card per animation frame
-    _handAnimating = true;
-    _bufferedHand = newCards;
-
-    for (let i = 0; i < added; i++) {
-      const delay = baseDelay + i * CARD_STAGGER + CARD_FLY_MS; // wait for each card to land
-      setTimeout(() => {
-        if (!_bufferedHand) return; // cancelled
-        // Show cards up to prevLen + i + 1
-        Game.state.myHand = _bufferedHand.slice(0, prevLen + i + 1);
-        if (i === added - 1) {
-          // Final card: do a proper setHand so scroll/selection is recalculated
-          Game.setHand(_bufferedHand);
-          _handAnimating = false;
-          _bufferedHand = null;
-        }
-      }, delay);
+    // A draw is in flight, or player_drew is about to say so. Hold the new
+    // cards out of the fan until each one lands. If nothing claims them within
+    // a frame or two (god-mode gifts, reconnect), show them normally.
+    _incomingHand = newCards;
+    if (_drawAnim) {
+      _drawAnim.hand = newCards;
+      _drawAnim.expected = Math.max(_drawAnim.expected, added);
+      flushDrawReveal();
+      return;
     }
+    setTimeout(() => {
+      if (_incomingHand !== newCards) return;
+      if (_drawAnim) {
+        _drawAnim.hand = newCards;
+        _drawAnim.expected = Math.max(_drawAnim.expected, newCards.filter(c => !_drawAnim.baseIds.has(c.id)).length);
+        flushDrawReveal();
+        return;
+      }
+      _incomingHand = null;
+      Game.setHand(newCards);
+    }, 40);
   });
 
 
@@ -1690,7 +1743,8 @@
     const { cardType, chosenColor, playedBy } = data;
     Sound.play('card');
 
-    // If another player played this card, animate it flying from their zone to the discard pile
+    // If another player played this card — including an idle auto-play —
+    // animate it flying from their seat to the discard pile.
     if (playedBy && playedBy !== myPlayerId) {
       const myIdx = players.findIndex(pl => pl.id === myPlayerId);
       if (myIdx !== -1) {
@@ -1700,7 +1754,8 @@
         const tgtOpp = opps.find(o => o.id === playedBy);
         if (tgtOpp) {
           const side = computeSide(tgtOpp.oppIdx, opps.length);
-          // playerId lets the animation start from the exact seat; side is fallback
+          // Hold the previous discard before game_state swaps the top card in.
+          Game.armIncomingDiscard();
           Game.triggerAnimation('fly_opponent_card', { side, playerId: playedBy });
         }
       }
@@ -1709,7 +1764,7 @@
     // Show label + flash effects. For OUR own play the card is still flying
     // to the pile (~700ms flight) — hold the effects until it visually lands
     // so the +N/skip/reverse callout doesn't fire while the card is mid-air.
-    const effectDelay = playedBy === myPlayerId ? 620 : 0;
+    const effectDelay = playedBy === myPlayerId ? 460 : 0;
     setTimeout(() => {
       if (cardType === 'draw2') {
         Game.showDomAnim('anim-plus', '+2', 2000);
@@ -1754,12 +1809,29 @@
     // Draw forced by another player's +card: hold the incoming-card animation
     // so the +card is seen landing on the discard pile first
     const startDelay = (data.causedBy && data.causedBy !== data.playerId) ? FORCED_DRAW_DELAY_MS : 0;
-    if (toSelf) _pendingSelfDrawDelay = startDelay; // hand_updated arrives next and syncs to this
+    if (toSelf) _pendingSelfDrawDelay = startDelay;
+
+    const baseLen = Game.state.myHand.length;
+    if (toSelf) {
+      if (!_drawAnim) {
+        _drawAnim = {
+          baseIds: new Set(Game.state.myHand.map(c => c.id)),
+          landed: 0,
+          expected: data.count,
+          hand: _incomingHand,
+        };
+      } else {
+        _drawAnim.expected = Math.max(_drawAnim.expected, data.count);
+      }
+      _handAnimating = true;
+    }
 
     // For opponents: protect their card count during animation
     if (!toSelf) {
       _drawAnimPlayers.add(pid);
     }
+    const opp = !toSelf && Game.state.players.find(x => x.id === pid);
+    const baseOpp = opp ? (opp.cardCount || 0) : 0;
 
     // Trigger fly animations staggered per card, with onLand callbacks
     for (let i = 0; i < data.count; i++) {
@@ -1769,17 +1841,28 @@
         Game.flyCardToPlayer({
           toSelf,
           targetPlayerId: toSelf ? null : pid,
+          handCount: toSelf ? baseLen + i + 1 : 0,
+          handIndex: toSelf ? baseLen + i : -1,
+          // The fan this card joins, including itself, so it ends on that card.
+          landCount: toSelf ? 0 : baseOpp + i + 1,
           onLand: () => {
-            if (!toSelf && isLast) {
-              // Animation complete — apply pending server count and unprotect
-              _drawAnimPlayers.delete(pid);
-              if (_pendingCardCounts.has(pid)) {
-                const pl = Game.state.players.find(x => x.id === pid);
-                if (pl) pl.cardCount = _pendingCardCounts.get(pid);
-                _pendingCardCounts.delete(pid);
+            if (toSelf && _drawAnim) {
+              _drawAnim.landed++;
+              flushDrawReveal();
+            }
+            if (!toSelf) {
+              const pl = Game.state.players.find(x => x.id === pid);
+              if (pl && !isLast) pl.cardCount = (pl.cardCount || 0) + 1;
+              if (isLast) {
+                _drawAnimPlayers.delete(pid);
+                if (pl && _pendingCardCounts.has(pid)) {
+                  pl.cardCount = _pendingCardCounts.get(pid);
+                  _pendingCardCounts.delete(pid);
+                } else if (pl) {
+                  pl.cardCount = (pl.cardCount || 0) + 1;
+                }
               }
             }
-            // Self: hand reveal is driven by hand_updated handler
           },
         });
       }, startDelay + i * CARD_STAGGER);
@@ -1816,6 +1899,11 @@
 
   socket.on('afk_action', (data) => {
     const isMe = data.playerId === myPlayerId;
+    if (isMe) {
+      _afkSelfPlay = true;
+      clearTimeout(_afkSelfTimer);
+      _afkSelfTimer = setTimeout(() => { _afkSelfPlay = false; }, 1200);
+    }
     showAfkToast(isMe ? 'You were AFK — auto-played!' : `${data.nickname} is AFK — auto-playing...`);
   });
 

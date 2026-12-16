@@ -391,22 +391,24 @@ function botDelayMs() {
   return 1100 + Math.floor(Math.random() * 1400); // 1.1–2.5s
 }
 
-// The client deals cards sequentially at ~270ms per card (CARD_FLY_MS 250 +
-// DEAL_GAP 20 in public/main.js — keep in sync). No auto-play may fire while
+// The client deals in an overlapping stagger (DEAL_STAGGER_MS 120 + DRAW_FLIGHT_MS
+// 440 in public/main.js and game.js — keep in sync). No auto-play may fire while
 // clients are still dealing, or bots visibly play over the deal animation.
-const DEAL_CARD_MS = 420;
-const DEAL_BUFFER_MS = 800; // network delivery + client render start
+const DEAL_STAGGER_MS = 120;
+const DEAL_FLY_MS = 440;
+const DEAL_BUFFER_MS = 700;
 
 function dealAnimationMs(playerCount, cardsEach) {
-  return playerCount * (cardsEach || 7) * DEAL_CARD_MS + DEAL_BUFFER_MS;
+  const n = Math.max(1, playerCount * (cardsEach || 7));
+  return (n - 1) * DEAL_STAGGER_MS + DEAL_FLY_MS + DEAL_BUFFER_MS;
 }
 
 // ── Animation hold: prevent bots/AFK from acting while clients animate ───────
 // Client-side animation durations (must stay in sync with game.js / main.js).
-const ANIM_CARD_FLY_MS      = 400;   // flyCardToPlayer FLIGHT_MS
-const ANIM_OPPONENT_FLY_MS  = 750;   // flyCardFromOpponentToDiscard duration
-const ANIM_CARD_STAGGER_MS  = 180;   // gap between staggered draw cards
-const ANIM_FORCED_DRAW_DELAY = 1000; // FORCED_DRAW_DELAY_MS — wait for +card to land
+const ANIM_CARD_FLY_MS      = 440;   // flyCardToPlayer DRAW_FLIGHT_MS
+const ANIM_OPPONENT_FLY_MS  = 560;   // flyCardFromOpponentToDiscard duration
+const ANIM_CARD_STAGGER_MS  = 140;   // gap between staggered draw cards
+const ANIM_FORCED_DRAW_DELAY = 700;  // FORCED_DRAW_DELAY_MS — wait for +card to land
 const ANIM_EFFECT_MS        = 1800;  // skip/reverse/+N overlay duration
 const ANIM_BUFFER_MS        = 300;   // small buffer for network + render start
 
@@ -416,10 +418,10 @@ const ANIM_BUFFER_MS        = 300;   // small buffer for network + render start
 // isSelfPlay: whether the current player is the one who played (affects fly direction)
 function cardPlayAnimMs(cardType, drawCount, isSelfPlay) {
   // Base: the card flies to the discard pile
-  let ms = isSelfPlay ? 700 : ANIM_OPPONENT_FLY_MS;
+  let ms = isSelfPlay ? 520 : ANIM_OPPONENT_FLY_MS;
 
   // Effect overlays (skip, reverse, +N flash) — shown after effectDelay
-  const effectDelay = isSelfPlay ? 620 : 0;
+  const effectDelay = isSelfPlay ? 460 : 0;
   if (cardType === 'draw2' || cardType === 'wild4' || cardType === 'wild8' ||
       cardType === 'skip' || cardType === 'reverse' || cardType === 'swap') {
     ms = Math.max(ms, effectDelay + ANIM_EFFECT_MS);
@@ -437,6 +439,16 @@ function cardPlayAnimMs(cardType, drawCount, isSelfPlay) {
 // Compute how long a non-forced draw animation takes (player draws voluntarily).
 function drawAnimMs(count) {
   return (count - 1) * ANIM_CARD_STAGGER_MS + ANIM_CARD_FLY_MS + ANIM_BUFFER_MS;
+}
+
+// UNO catch and god-mode fine: the penalty cards fly to that player the same
+// way a normal draw does. Emit this before the hand update so the client can
+// hold the new cards until each one lands.
+function emitPenaltyDraw(roomCode, room, playerId, count) {
+  const n = count || 0;
+  if (n < 1) return;
+  io.to(roomCode).emit('player_drew', { playerId, count: n });
+  setAnimationHold(room, drawAnimMs(n));
 }
 
 // Set the animation hold on a room — bots/AFK won't act before this time.
@@ -1572,6 +1584,7 @@ io.on('connection', (socket) => {
     const result = gameLogic.catchUno(room.gameState, catcherId, targetPlayerId);
 
     if (result.success) {
+      emitPenaltyDraw(roomCode, room, result.targetId, result.drawn.length);
       io.to(roomCode).emit('uno_caught', {
         catcherId,
         targetId: result.targetId,
@@ -1627,6 +1640,7 @@ io.on('connection', (socket) => {
     const catcherId = blamed ? blamed.id : targetPlayerId;
     const targetPlayer = room.players.find(p => p.id === targetPlayerId);
 
+    emitPenaltyDraw(roomCode, room, targetPlayerId, drawn.length);
     io.to(roomCode).emit('uno_caught', {
       catcherId,
       targetId: targetPlayerId,
