@@ -1,8 +1,8 @@
 # SEO Memory — playunofree.com
 
 ## Data access
-- Live GSC (Markifact connector) needs OAuth sign-in by the user; not available as of 2026-12-16.
-- Only data on file: `playunofree.com-Performance-on-Search-2026-09-09.zip` (last 24h export, tiny volume).
+- Live GSC via Markifact MCP (`gsc_get_report`, account `sc-domain:playunofree.com`) connected 2026-12-16. `gsc_list_sitemaps` needs a `site` param (not yet tried).
+- Old export on file: `playunofree.com-Performance-on-Search-2026-09-09.zip` (last 24h export, tiny volume).
 
 ## GSC snapshot (24h to 2026-09-09)
 9 clicks / 145 impressions (~6.2% CTR). Desktop pos 41, mobile pos 12. US 56 impr, AU 21.
@@ -21,3 +21,20 @@ Pages: /multiplayer 59 impr pos 43; /blog/uno-rules-for-beginners 23 impr pos 40
 ## Next actions
 - User to authorize Markifact/GSC, then pull 28d vs prior 28d and re-evaluate (export is 3 months old).
 - Candidates: /multiplayer (high impressions, pos 43) title/intro vs "play uno online with friends"; /blog/uno-rules-for-beginners vs "how to play uno"; add dateModified support to blog posts.
+
+## Live GSC, 2026-12-16 (data to 12-15)
+- 30d: 1,269 clicks / 17,654 impr / CTR 7.19% / pos 16.1 vs prior 30d 621 / 10,114 / 6.14% / 14.0 (+104% clicks, +75% impr).
+- 7d (12-09..12-15): 547 clicks / 6,215 impr / 8.8% / pos 12.4 vs prior 7d 349 / 4,910 / 7.1% / 18.9.
+- Brand: playunofree 126 clicks (pos 1). Core: "uno free" pos 6.9 (938 impr), "free uno" 6.6 (822), "uno online" pos 21.4 (715 impr, 81 clicks), "play uno free" pos 5.3 (48% CTR).
+- /multiplayer: 1,610 impr, pos 44, CTR 3.2%. It ranks ~55-65 for "uno online with friends" (187 impr), "play uno online", "uno online multiplayer" instead of homepage. Only 3 inbound internal links before 12-16.
+- /rules/stacking: 644 impr, pos 37, "uno stacking rules" pos 45. /blog/how-to-win-at-uno: 663 impr pos 24; "how to win uno every time" 144 impr pos 48.
+- Blog pages with many impressions but ~0 CTR at pos 6-9 (card-counting 681, flip 529, what-uno-cards-mean 480): query breakdown mostly anonymized; likely zero-click/low-intent.
+
+## Changes (cont.)
+- 2026-12-16: internal links to /multiplayer with keyword anchors (homepage body, /how-to-play, blog/how-to-play-uno-online-with-friends). Target: "uno online with friends/multiplayer". Re-check /multiplayer position in ~3-4 weeks.
+
+## Next actions (updated)
+- Stacking page: add internal links w/ anchors "uno stacking rules" from /rules, /house-rules; consider FAQ schema.
+- how-to-win-at-uno: target "how to win uno every time" (add section/H2), pos 48.
+- Re-check what-uno-cards-mean retitle (480 impr, pos 8.4) after ~4 weeks.
+- Run gsc_inspect_url on /multiplayer, /play, /rules/stacking; list sitemaps.
