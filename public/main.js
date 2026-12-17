@@ -4185,6 +4185,12 @@
     $postgameModal.style.display = 'none';
   });
 
+  // Sample result so the layout can be reviewed at /play?statsdemo=1.
+  // A finished game replaces this through showPostgameModal.
+  if (new URLSearchParams(location.search).has('statsdemo')) {
+    $postgameModal.style.display = 'flex';
+  }
+
   function formatDuration(ms) {
     const s = Math.round(ms / 1000);
     return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${s % 60}s`;
@@ -4271,8 +4277,59 @@
       $postgameTbody.appendChild(tr);
     }
 
+    const $fbForm = document.getElementById('postgame-feedback-form');
+    const $fbStatus = document.getElementById('postgame-feedback-status');
+    const $fbSend = document.getElementById('postgame-feedback-send');
+    if ($fbForm) {
+      $fbForm.reset();
+      $fbSend.disabled = false;
+      $fbStatus.textContent = '';
+      $fbStatus.style.color = '';
+    }
+
     $postgameModal.style.display = 'flex';
   }
+
+  document.getElementById('postgame-feedback-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const $fbStatus = document.getElementById('postgame-feedback-status');
+    const $fbSend = document.getElementById('postgame-feedback-send');
+    const message = new FormData(e.target).get('message');
+    const text = (message || '').toString().trim();
+    if (text.length < 10) {
+      $fbStatus.style.color = '#ff8a9a';
+      $fbStatus.textContent = 'Write a little more (at least a short sentence).';
+      return;
+    }
+    $fbSend.disabled = true;
+    $fbStatus.style.color = '';
+    $fbStatus.textContent = 'Sending…';
+    try {
+      const res = await fetch('/api/bug-report', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: myNickname || '',
+          message: text,
+          website: new FormData(e.target).get('website') || '',
+          page: 'postgame',
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        $fbStatus.style.color = '#7df2b8';
+        $fbStatus.textContent = 'Thanks — we read every note.';
+      } else {
+        $fbSend.disabled = false;
+        $fbStatus.style.color = '#ff8a9a';
+        $fbStatus.textContent = data.error || 'Could not send. Try the contact page.';
+      }
+    } catch {
+      $fbSend.disabled = false;
+      $fbStatus.style.color = '#ff8a9a';
+      $fbStatus.textContent = 'Network error — try again in a moment.';
+    }
+  });
 
   socket.on('game_over_stats', (data) => {
     _lastGameStats = data;

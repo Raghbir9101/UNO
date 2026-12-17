@@ -7,13 +7,13 @@
 // Bump CACHE_VERSION together with the ?v= asset versions in index.html.
 // ──────────────────────────────────────────────────────────────────────────────
 
-const CACHE_VERSION = 'uno-v89';
+const CACHE_VERSION = 'uno-v95';
 
 const CORE_ASSETS = [
   '/play',
-  '/style.css?v=57',
+  '/style.css?v=62',
   '/css/arcade-lobby.css?v=4',
-  '/main.js?v=71',
+  '/main.js?v=73',
   '/game.js?v=49',
   '/renderer.js?v=62',
   '/sounds.js?v=1',

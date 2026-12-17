@@ -42,7 +42,7 @@
       href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&family=Manrope:wght@500;600;700;800&family=Unbounded:wght@500;600;700&display=swap"
       rel="stylesheet" />
   </noscript>
-  <link rel="stylesheet" href="style.css?v=57" />
+  <link rel="stylesheet" href="style.css?v=62" />
   <link rel="stylesheet" href="css/kinetic-game.css?v=9" />
   <link rel="stylesheet" href="css/arcade-lobby.css?v=4" />
 
@@ -75,7 +75,7 @@
   <script defer src="voice.js?v=2"></script>
   <script defer src="renderer.js?v=62"></script>
   <script defer src="game.js?v=49"></script>
-  <script defer src="main.js?v=71"></script>
+  <script defer src="main.js?v=73"></script>
 
   <style>
     /* Visually hides labels for sighted users while keeping them for screen readers */
@@ -844,29 +844,63 @@
   <div id="postgame-modal" class="modal" style="display: none;">
     <div class="modal-content">
       <div class="modal-header">
-        <h3 id="postgame-title">📊 Match Stats</h3>
+        <h3 id="postgame-title">🏁 Ace took 1st — 4m 12s</h3>
         <button id="btn-close-postgame" class="btn-close">✕</button>
       </div>
-      <div id="postgame-rewards"></div>
-      <div id="postgame-achievements"></div>
+      <div class="postgame-body">
+        <div id="postgame-rewards">
+          <div class="postgame-rewards-card">
+            <span class="pg-reward pg-coins">+40 🪙</span>
+            <span class="pg-reward pg-xp">+80 XP</span>
+            <span class="pg-reward pg-levelup">⬆️ Level 4</span>
+          </div>
+        </div>
+        <div id="postgame-achievements">
+          <div class="achievement-chip">🏆 First win — Ace</div>
+          <div class="achievement-chip">🔥 Wild streak — Nova</div>
+        </div>
 
-      <div class="postgame-table-wrap">
-        <table id="postgame-table">
-          <thead>
-            <tr>
-              <th>Player</th>
-              <th>Played</th>
-              <th>Drawn</th>
-              <th>Wilds</th>
-              <th>Wins</th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        </table>
+        <div class="postgame-table-wrap">
+          <table id="postgame-table">
+            <thead>
+              <tr>
+                <th>Player</th>
+                <th>Played</th>
+                <th>Drawn</th>
+                <th>Wilds</th>
+                <th>Wins</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>👑 Ace (you)</td><td>14</td><td>3</td><td>2</td><td>12</td></tr>
+              <tr><td>Nova</td><td>11</td><td>6</td><td>1</td><td>4</td></tr>
+              <tr><td>Rio</td><td>9</td><td>8</td><td>2</td><td>1</td></tr>
+              <tr><td>Skye</td><td>8</td><td>5</td><td>0</td><td>7</td></tr>
+              <tr><td>Jules</td><td>7</td><td>9</td><td>1</td><td>2</td></tr>
+              <tr><td>Quinn</td><td>6</td><td>10</td><td>0</td><td>—</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <button id="btn-share-result" class="btn btn-primary" style="width:100%;margin-top:14px;">
+          📣 Share Result
+        </button>
       </div>
-      <button id="btn-share-result" class="btn btn-primary" style="width:100%;margin-top:14px;">
-        📣 Share Result
-      </button>
+
+      <section class="postgame-feedback" aria-label="How was this game?">
+        <p><strong>How was this game?</strong> What should we improve, or what feature do you want next?</p>
+        <p class="postgame-feedback-note">I'm a single developer maintaining this game alone, and I pay for the servers myself. If you like playing, please <a href="https://rzp.io/rzp/playunofree" target="_blank" rel="noopener">donate anything you can</a>. It helps keep the game running and lets me keep working on it.</p>
+        <form id="postgame-feedback-form">
+          <textarea id="postgame-feedback-message" name="message" maxlength="2000" rows="2"
+            aria-label="Your note about this game"
+            placeholder="How it felt, a feature you want, or a bug we should fix…"></textarea>
+          <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="postgame-hp"
+            style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;">
+          <div class="postgame-feedback-row">
+            <button type="submit" class="btn btn-secondary" id="postgame-feedback-send">Send note</button>
+            <span id="postgame-feedback-status" role="status"></span>
+          </div>
+        </form>
+      </section>
     </div>
   </div>
 

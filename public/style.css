@@ -2440,17 +2440,26 @@ input[type="password"]:focus {
 
 #postgame-table {
   width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
   font-size: 13px;
 }
 
 #postgame-table th {
   text-align: left;
-  padding: 6px 8px;
+  padding: 6px 4px;
   color: var(--steel-300);
-  font-size: 11px;
+  font-size: 10px;
   text-transform: uppercase;
-  letter-spacing: 0.6px;
+  letter-spacing: 0.2px;
+}
+
+#postgame-table th:first-child,
+#postgame-table td:first-child {
+  width: 36%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 #postgame-table th:not(:first-child),
@@ -2459,7 +2468,7 @@ input[type="password"]:focus {
 }
 
 #postgame-table td {
-  padding: 8px;
+  padding: 8px 4px;
   border-top: 1px solid rgba(139, 147, 168, 0.15);
   color: var(--steel-100);
 }
@@ -3699,6 +3708,102 @@ body.landscape .btn-sound:active {
 .pg-xp     { color: #8ec4ff; border-color: rgba(61, 157, 255, 0.4); }
 .pg-levelup { color: #7df2b8; border-color: rgba(46, 232, 138, 0.45); }
 .pg-challenge { color: #e8ebf3; }
+
+#postgame-modal {
+  padding: 0;
+}
+
+#postgame-modal .modal-content {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  min-width: 0;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+#postgame-modal .postgame-body {
+  flex: 1 1 auto;
+  min-height: 180px;
+  overflow-y: auto;
+}
+
+.postgame-feedback {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: 42%;
+  overflow-y: auto;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(61, 157, 255, 0.06);
+  border: 1px solid rgba(61, 157, 255, 0.22);
+}
+
+.postgame-feedback p {
+  margin: 0 0 8px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--steel-100, #e8ebf3);
+}
+
+.postgame-feedback-note {
+  margin-bottom: 10px !important;
+  font-size: 12px !important;
+  color: rgba(232, 235, 243, 0.62) !important;
+}
+
+.postgame-feedback-note a {
+  color: #8ec4ff;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.postgame-feedback textarea {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  min-height: 52px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(139, 147, 168, 0.35);
+  background: rgba(5, 7, 13, 0.45);
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+}
+
+.postgame-feedback-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+#postgame-feedback-send {
+  flex: 0 0 auto;
+  width: auto;
+  padding: 8px 14px;
+  font-size: 13px;
+}
+
+#postgame-feedback-status {
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.postgame-hp {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
 
 /* Level-up burst (uses the shared anim overlay) */
 .anim-levelup {

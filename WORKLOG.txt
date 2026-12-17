@@ -1,6 +1,24 @@
 WORK LOG — UNO Project
 =======================
 
+2026-12-17 — Post-game player note
+----------------------------------
+- After each finished game, the match-stats screen now asks how the game felt,
+  what to improve, and which feature players want next.
+- The note says one developer maintains the game alone and pays the server
+  costs, and asks players who like playing to donate anything they can.
+  The donate link opens https://rzp.io/rzp/playunofree.
+- The note stays at the bottom of the match-stats panel, capped so it cannot
+  cover the results. The player table keeps most of the space and its columns
+  fit a narrow screen. Extra rows scroll inside the stats area.
+- The match-stats panel is full screen and has square corners. Other dialogs
+  are unchanged.
+- /play?statsdemo=1 opens the panel with a sample six-player result, rewards,
+  and achievements. A real finished game replaces that sample.
+- Players can send that note from the same screen. It uses the existing
+  contact form endpoint, and the box resets at the start of the next results
+  screen.
+
 2026-08-04 — God Mode & Spectator: Bug Fixes, Layout Cleanup, New Powers
 -----------------------------------------------------------------------
 
