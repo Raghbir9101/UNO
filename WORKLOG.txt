@@ -7,7 +7,7 @@ WORK LOG — UNO Project
   what to improve, and which feature players want next.
 - The note says one developer maintains the game alone and pays the server
   costs, and asks players who like playing to donate anything they can.
-  The donate link opens https://rzp.io/rzp/playunofree.
+  The donate link opens https://paypal.me/playunofree.
 - The note stays at the bottom of the match-stats panel, capped so it cannot
   cover the results. The player table keeps most of the space and its columns
   fit a narrow screen. Extra rows scroll inside the stats area.
