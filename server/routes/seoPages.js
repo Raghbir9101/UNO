@@ -413,8 +413,8 @@ const BLOG_POSTS = [
   },
   {
     slug: 'how-to-win-at-uno',
-    title: 'How to Win at UNO: 12 Strategies That Work',
-    description: 'UNO is not only luck. Twelve tactics strong players use: hand management, when to hold Wilds, counting colors, the UNO call, and reading the table. Practise free online.',
+    title: 'How to Win at UNO Every Time: 12 Strategies That Work',
+    description: 'Can you win UNO every time? Not quite, but these 12 tactics tilt the odds: hand management, when to hold Wilds, counting colors, the UNO call, and reading the table.',
     category: 'Strategy',
     readTime: '9 min read',
     date: '2026-07-22',

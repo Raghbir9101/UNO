@@ -38,3 +38,17 @@ Pages: /multiplayer 59 impr pos 43; /blog/uno-rules-for-beginners 23 impr pos 40
 - how-to-win-at-uno: target "how to win uno every time" (add section/H2), pos 48.
 - Re-check what-uno-cards-mean retitle (480 impr, pos 8.4) after ~4 weeks.
 - Run gsc_inspect_url on /multiplayer, /play, /rules/stacking; list sitemaps.
+
+## Live GSC, 2026-12-20 (data to 12-18)
+- 7d (12-12..12-18): 685 clicks / 6,938 impr / CTR 9.87% / pos 10.04 vs prior 7d 510 / 6,371 / 8.0% / 16.12 (+34% clicks, +8.9% impr).
+- 28d (11-21..12-18): 1,623 clicks / 20,526 impr / 7.9% / pos 14.69 vs prior 28d 624 / 9,705 / 6.4% / 13.78 (+160% clicks, +111% impr).
+- Homepage = 1,439 of 1,623 clicks. "play uno online with strangers" 69 clicks pos 3.2. "uno online" pos 22 (711 impr, 81 clicks).
+- Still weak: /multiplayer pos 41.8 (1,617 impr, 3% CTR); /rules/stacking 842 impr pos 29.7 (CTR 0.2%); how-to-win-at-uno 708 impr pos 22; "how to win uno every time" pos 47 (148 impr); blog pages pos 6-9 with ~0 CTR (what-uno-cards-mean 509 impr pos 8.4, still 0 clicks after 12-16 retitle — too early to judge).
+
+## Changes (cont. 2)
+- 2026-12-20: how-to-win-at-uno retitled "How to Win at UNO Every Time: 12 Strategies That Work", new meta description, new H2 "Can you win UNO every time?" Target: "how to win uno every time" (pos 47). Re-check ~4 weeks.
+
+## Next actions (2026-12-20)
+- Stacking page already has many inbound links/title is question-style; CTR 0.2% at pos 30 is position-bound — consider adding FAQ schema, and wait.
+- /multiplayer still pos 42: consider content depth/title rework next run if no movement by ~01-10.
+- Run gsc_inspect_url on /multiplayer, /play, /rules/stacking; gsc_list_sitemaps (site param).
