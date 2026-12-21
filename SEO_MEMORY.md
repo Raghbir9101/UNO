@@ -52,3 +52,17 @@ Pages: /multiplayer 59 impr pos 43; /blog/uno-rules-for-beginners 23 impr pos 40
 - Stacking page already has many inbound links/title is question-style; CTR 0.2% at pos 30 is position-bound — consider adding FAQ schema, and wait.
 - /multiplayer still pos 42: consider content depth/title rework next run if no movement by ~01-10.
 - Run gsc_inspect_url on /multiplayer, /play, /rules/stacking; gsc_list_sitemaps (site param).
+
+## Live GSC, 2026-12-21 (data to 12-19)
+- 7d (12-13..12-19): 687 clicks / 7,220 impr / CTR 9.52% / pos 9.98 vs prior 529 / 6,523 / 8.11% / 15.05 (+29.9% clicks, +10.7% impr).
+- 28d (11-22..12-19): 1,675 clicks / 21,317 impr / 7.86% / pos 14.49 vs prior 630 / 9,811 / 6.42% / 13.69 (+166% clicks, +117% impr).
+- Homepage 622 of 687 clicks (7d). /multiplayer improved: pos 23.9 (300 impr, 11 clicks) vs ~42 last run. /rules/stacking 414 impr pos 16.2, 1 click. /blog/uno-two-player-rules-and-strategy 237 impr pos 16, 1 click. how-to-win-at-uno pos 19 (was 22); "how to win uno every time" pos 43.7 (was 47). what-uno-cards-mean still 0 clicks at pos 8.4.
+- "uno online" pos 36 (99 impr, was 22); "play uno online" pos 18; "uno online with friends" pos 51.
+
+## Changes (cont. 3)
+- 2026-12-21: /rules/stacking got a visible "Stacking Rules FAQ" (4 Q&As) plus FAQPage JSON-LD (jsonLd is now an array: Article + FAQPage). Target: "can you stack +2/+4" queries (pos 16-45). Re-check ~4 weeks. Commit: see git log.
+
+## Next actions (2026-12-21)
+- Not yet done: gsc_inspect_url on /multiplayer, /play, /rules/stacking; gsc_list_sitemaps (site param).
+- Two-player blog post (237 impr, pos 16, CTR 0.4%): consider title rework ("UNO 2 Player Rules").
+- "uno online" fell to pos 36 — watch; consider homepage H1/intro tweaks if it keeps falling.

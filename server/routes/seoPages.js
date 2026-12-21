@@ -218,7 +218,7 @@ router.get('/rules/stacking', (req, res) => {
     title: 'Can You Stack +2 and +4 in UNO? Stacking Rules Explained',
     description: 'Can you stack a +2 on a +2 or a +4 on a +2? Not in the official rules, but almost every table does. How each stacking house rule works, and play with stacking free online.',
     canonical: `${base}/rules/stacking`,
-    jsonLd: {
+    jsonLd: [{
       "@context": "https://schema.org", "@type": "Article",
       "headline": "UNO Stacking Rules — The Complete Guide",
       "description": "Official UNO stacking rules vs the popular house rule: +2 stacking, +4 stacking, mixed stacking, Skip Dodge, and Reverse Bounce explained.",
@@ -226,7 +226,15 @@ router.get('/rules/stacking', (req, res) => {
       "publisher": { "@type": "Organization", "name": SITE_NAME },
       "datePublished": "2026-07-18",
       "mainEntityOfPage": `${base}/rules/stacking`
-    },
+    }, {
+      "@context": "https://schema.org", "@type": "FAQPage",
+      "mainEntity": [
+        { "@type": "Question", "name": "Can you stack +2 on +2 in UNO?", "acceptedAnswer": { "@type": "Answer", "text": "Not in the official rules. Officially you draw the 2 cards and lose your turn. Stacking +2 on +2 is a popular house rule, and you can switch it on in a Custom room on PlayUnoFree." } },
+        { "@type": "Question", "name": "Can you stack a +4 on a +2 in UNO?", "acceptedAnswer": { "@type": "Answer", "text": "Only if your table plays with mixed stacking, which is a house rule. The official rules allow no stacking at all. Our Mixed Stacking toggle lets every draw card answer every other draw card." } },
+        { "@type": "Question", "name": "How do you stop a stack in UNO?", "acceptedAnswer": { "@type": "Answer", "text": "If you cannot stack, you draw the whole pile and lose your turn. With Skip Dodge on, a matching-color Skip passes the pile on; with Reverse Bounce, a matching-color Reverse sends it back." } },
+        { "@type": "Question", "name": "Is stacking allowed in UNO No Mercy?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Stacking of every kind is always on in No Mercy, and collecting 25 cards eliminates you." } }
+      ]
+    }],
   });
 });
 
