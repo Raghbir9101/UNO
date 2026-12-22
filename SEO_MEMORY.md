@@ -66,3 +66,20 @@ Pages: /multiplayer 59 impr pos 43; /blog/uno-rules-for-beginners 23 impr pos 40
 - Not yet done: gsc_inspect_url on /multiplayer, /play, /rules/stacking; gsc_list_sitemaps (site param).
 - Two-player blog post (237 impr, pos 16, CTR 0.4%): consider title rework ("UNO 2 Player Rules").
 - "uno online" fell to pos 36 — watch; consider homepage H1/intro tweaks if it keeps falling.
+
+## Live GSC, 2026-12-22 (data to 12-20)
+- 7d (12-14..12-20): 709 clicks / 7,469 impr / CTR 9.49% / pos 9.82 vs prior 548 / 6,721 / 8.15% / 13.88 (+29.4% clicks, +11.1% impr).
+- 28d (11-23..12-20): 1,735 clicks / 22,085 impr / 7.86% / pos 14.23 vs prior 643 / 9,797 / 6.56% / 13.66 (+170% clicks, +125% impr).
+- Homepage 645 of 709 clicks (7d). "play uno" 655 impr pos 4.7; "uno free" 452 pos 4.5; "free uno" pos 5.3.
+- /rules/stacking 468 impr pos 14 (was 30), 2 clicks. /multiplayer pos 25 (was 42) but impr 502->306. how-to-win pos 19, "every time" pos 43.5.
+- "uno online": daily impr peaked 156 on 12-09, now 3-33/day at pos 31-66 (7d pos 38, 90 impr vs 432). Looks like Google test ranking ending; homepage overall still up. Watch, no change yet.
+- Indexing (inspect): /, /multiplayer, /play, /rules/stacking, two-player post all "Submitted and indexed", canonicals correct. Stacking last crawled 11-30. sitemap.xml: 37 URLs, 0 errors.
+
+## Changes (cont. 4)
+- 2026-12-22: two-player post retitled "UNO 2 Player Rules: How to Play With Two People", new description, new H2 "Can you play UNO with 2 people?", keyword link from /rules. Baseline 28d: 254 impr/7d, pos 15.7, CTR 0.4%. Re-check ~01-19.
+- 2026-12-22: blog posts support `updated` (drives visible "Updated" date, Article dateModified, sitemap lastmod). Set it whenever a post is materially changed. /rules/stacking now has lastmod + dateModified 12-21.
+
+## Next actions (2026-12-22)
+- Confirm Google recrawled /rules/stacking (gsc_inspect_url) and check its FAQ effect.
+- Watch "uno online" and /multiplayer; revisit /multiplayer content ~01-10.
+- Avoid further title churn on recently retitled pages until their re-check dates.

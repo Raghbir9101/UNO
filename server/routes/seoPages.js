@@ -225,6 +225,7 @@ router.get('/rules/stacking', (req, res) => {
       "author": { "@type": "Organization", "name": SITE_NAME },
       "publisher": { "@type": "Organization", "name": SITE_NAME },
       "datePublished": "2026-07-18",
+      "dateModified": "2026-12-21",
       "mainEntityOfPage": `${base}/rules/stacking`
     }, {
       "@context": "https://schema.org", "@type": "FAQPage",
@@ -426,6 +427,7 @@ const BLOG_POSTS = [
     category: 'Strategy',
     readTime: '9 min read',
     date: '2026-07-22',
+    updated: '2026-12-20',
     excerpt: 'UNO looks like luck, but the same players keep winning. Here are twelve concrete tactics — from wild-card timing to counting colors — that turn a coin-flip into an edge.',
   },
   {
@@ -466,11 +468,12 @@ const BLOG_POSTS = [
   },
   {
     slug: 'uno-two-player-rules-and-strategy',
-    title: 'How to Play UNO With 2 Players: Rules and Strategy',
-    description: 'Playing UNO with two people? Reverse acts like a Skip, Draw cards send your turn back to you, and the endgame is all counting. Rules, tricks and a free place to play 1v1.',
+    title: 'UNO 2 Player Rules: How to Play With Two People',
+    description: 'Yes, you can play UNO with 2 people. Deal 7 cards each, Reverse works like a Skip, and after a +2 or +4 you go again. Full two-player rules, strategy and free 1v1.',
     category: 'Rules',
     readTime: '7 min read',
     date: '2026-08-03',
+    updated: '2026-12-22',
     excerpt: 'Two-player UNO is a duel, not a party. Reverse becomes Skip, bluffing disappears, and card counting gets brutally precise. Here is how to win one on one.',
   },
   {
@@ -507,6 +510,7 @@ const BLOG_POSTS = [
     category: 'Rules',
     readTime: '8 min read',
     date: '2026-08-31',
+    updated: '2026-12-16',
     excerpt: 'The UNO deck has exactly 108 cards, and knowing what each one does — and how many exist — is the quiet foundation of every good decision you make at the table.',
   },
   {
@@ -584,7 +588,7 @@ router.get('/blog/:slug', (req, res, next) => {
           "logo": { "@type": "ImageObject", "url": `${base}/images/icon-512.png` },
         },
         "datePublished": post.date,
-        "dateModified": post.date,
+        "dateModified": post.updated || post.date,
         "mainEntityOfPage": url,
         "articleSection": post.category,
       },
@@ -731,7 +735,7 @@ router.get('/sitemap.xml', (req, res) => {
     { url: '/rules', changefreq: 'monthly', priority: '0.8' },
     { url: '/how-to-play', changefreq: 'monthly', priority: '0.8' },
     { url: '/uno-no-mercy', changefreq: 'monthly', priority: '0.8' },
-    { url: '/rules/stacking', changefreq: 'monthly', priority: '0.7' },
+    { url: '/rules/stacking', changefreq: 'monthly', priority: '0.7', lastmod: '2026-12-21' },
     { url: '/house-rules', changefreq: 'monthly', priority: '0.7' },
     { url: '/game-modes', changefreq: 'monthly', priority: '0.7' },
     { url: '/uno-score-calculator', changefreq: 'monthly', priority: '0.7' },
@@ -740,7 +744,7 @@ router.get('/sitemap.xml', (req, res) => {
     { url: '/multiplayer', changefreq: 'monthly', priority: '0.7' },
     { url: '/whats-new', changefreq: 'weekly', priority: '0.6', lastmod: '2026-10-28' },
     { url: '/blog', changefreq: 'weekly', priority: '0.7' },
-    ...BLOG_POSTS.map(p => ({ url: `/blog/${p.slug}`, changefreq: 'monthly', priority: '0.6', lastmod: p.date })),
+    ...BLOG_POSTS.map(p => ({ url: `/blog/${p.slug}`, changefreq: 'monthly', priority: '0.6', lastmod: p.updated || p.date })),
     { url: '/about', changefreq: 'yearly', priority: '0.5' },
     { url: '/contact', changefreq: 'yearly', priority: '0.4' },
     { url: '/privacy-policy', changefreq: 'yearly', priority: '0.3' },
