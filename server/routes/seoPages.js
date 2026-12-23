@@ -487,11 +487,12 @@ const BLOG_POSTS = [
   },
   {
     slug: 'when-to-play-wild-cards',
-    title: 'When to Play Your Wild and +4 Cards (Timing Guide)',
-    description: 'Your Wild and Wild Draw Four cards are your most powerful tools — and most players waste them. A timing guide to holding, bluffing, and unleashing wilds to win.',
+    title: 'When to Play Wild and +4 Cards in UNO (Can You End on One?)',
+    description: 'When to hold or play your UNO Wild and +4, how bluffing and challenges work, and whether you can end the game on a Wild Draw Four.',
     category: 'Strategy',
     readTime: '7 min read',
     date: '2026-08-07',
+    updated: '2026-12-23',
     excerpt: 'A Wild Draw Four can swing a whole game — or be dead weight you played three turns too early. Here is a clear framework for when to hold and when to strike.',
   },
   {
