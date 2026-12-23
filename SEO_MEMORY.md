@@ -83,3 +83,19 @@ Pages: /multiplayer 59 impr pos 43; /blog/uno-rules-for-beginners 23 impr pos 40
 - Confirm Google recrawled /rules/stacking (gsc_inspect_url) and check its FAQ effect.
 - Watch "uno online" and /multiplayer; revisit /multiplayer content ~01-10.
 - Avoid further title churn on recently retitled pages until their re-check dates.
+
+## Live GSC, 2026-12-23 (data to 12-21)
+- 7d (12-15..12-21): 727 clicks / 7,878 impr / CTR 9.23% / pos 9.77 vs prior 600 / 7,068 / 8.49% / 13.16 (+21% clicks, +11% impr).
+- 28d (11-24..12-21): 1,821 clicks / 23,173 impr / 7.86% / pos 14.00 vs prior 647 / 9,821 / 6.59% / 13.60 (+181% clicks, +136% impr).
+- Homepage 672 of 727 clicks, pos 7.65 (was 9.5). "play uno" 688 impr pos 4.3; "uno free" 79 clicks pos 4.3. "uno online" 6 clicks (was 45), pos 24.
+- /rules/stacking 492 impr pos 13.4 (was 28), still not recrawled since 11-30, so FAQ not yet seen. /multiplayer 327 impr pos 28 (was 39).
+- Sitemap: 37 URLs, 0 errors, last downloaded by Google 12-12.
+- Index audit (inspect): "URL is unknown to Google": /blog/how-to-play-uno-online-with-friends, /blog/uno-scoring-explained (both published 12-11; 200, self-canonical, linked from homepage, so no code fault found). "Crawled - currently not indexed": /blog/when-to-play-wild-cards (crawled 10-15), /blog/why-online-uno-games-stall (crawled 12-22).
+
+## Changes (cont. 5)
+- 2026-12-23 (8bb1944): wild-card guide retitled "When to Play Wild and +4 Cards in UNO (Can You End on One?)", FAQ added (end on a wild/+4, verified against gameLogic.js). Links added to friends guide (from /20-player-uno), scoring guide (from score calculator, how-to-win), wild guide (from how-to-win). Re-check indexing of these three ~01-06.
+
+## Next actions (2026-12-23)
+- OWNER (manual, Search Console UI): Request Indexing for the friends guide, scoring guide and wild-card guide. Optionally approve a sitemap resubmit (gsc_submit_sitemap is a write; never run unattended).
+- ~01-06: re-inspect the four unindexed URLs. ~01-10: revisit /multiplayer. No title churn on recently retitled pages before re-check dates.
+- Game note: finishing on +2/+4 does not apply the draw penalty (official rules do). Owner's call; not an SEO change.
