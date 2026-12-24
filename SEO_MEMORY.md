@@ -99,3 +99,8 @@ Pages: /multiplayer 59 impr pos 43; /blog/uno-rules-for-beginners 23 impr pos 40
 - OWNER (manual, Search Console UI): Request Indexing for the friends guide, scoring guide and wild-card guide. Optionally approve a sitemap resubmit (gsc_submit_sitemap is a write; never run unattended).
 - ~01-06: re-inspect the four unindexed URLs. ~01-10: revisit /multiplayer. No title churn on recently retitled pages before re-check dates.
 - Game note: finishing on +2/+4 does not apply the draw penalty (official rules do). Owner's call; not an SEO change.
+
+## Run 2026-12-24 (no GSC data)
+- Markifact returned "Insufficient credits" on gsc_get_report, so no metrics, trends or URL inspection. Owner must add credits (markifact.com/app/pricing). Do not treat this date as a data point.
+- Live health check: 37 sitemap URLs all 200, self-canonical, with meta description, valid JSON-LD, no duplicate titles; robots.txt fine. Only 404 link is Cloudflare's /cdn-cgi/l/email-protection (expected).
+- No page changes (nothing due; wait for data). Re-check dates from 12-23 still apply.
