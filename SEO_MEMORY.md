@@ -104,3 +104,8 @@ Pages: /multiplayer 59 impr pos 43; /blog/uno-rules-for-beginners 23 impr pos 40
 - Markifact returned "Insufficient credits" on gsc_get_report, so no metrics, trends or URL inspection. Owner must add credits (markifact.com/app/pricing). Do not treat this date as a data point.
 - Live health check: 37 sitemap URLs all 200, self-canonical, with meta description, valid JSON-LD, no duplicate titles; robots.txt fine. Only 404 link is Cloudflare's /cdn-cgi/l/email-protection (expected).
 - No page changes (nothing due; wait for data). Re-check dates from 12-23 still apply.
+
+## Run 2026-12-25 (no GSC data)
+- Markifact still "Insufficient credits" (2nd day running). Not a data point. Last real data: 2026-12-23 run (data to 12-21).
+- Live health check: 37 sitemap URLs all 200, self-canonical, meta description, valid JSON-LD, no duplicate titles; robots.txt fine.
+- No page changes (nothing due). Re-check dates still apply: ~01-06 unindexed URLs, ~01-10 /multiplayer, ~01-19 two-player post. The ~01-06 and ~01-10 checks need GSC credits.
