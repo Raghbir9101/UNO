@@ -312,4 +312,10 @@
     }, { threshold: 0.3 });
     io.observe(o);
   })();
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch(function () {});
+    });
+  }
 })();

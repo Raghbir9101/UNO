@@ -10,12 +10,26 @@
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
   </script>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="description"
     content="Play UNO free online with friends — real-time multiplayer card game for 2-20 players. No download, no signup. Always free." />
   <link rel="canonical" href="https://playunofree.com/play" />
   <meta name="theme-color" content="#07060e" />
   <meta name="color-scheme" content="dark" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="UNO Free" />
+  <script>
+    (function () {
+      var standalone = window.navigator.standalone === true
+        || (window.matchMedia && (
+          window.matchMedia('(display-mode: standalone)').matches
+          || window.matchMedia('(display-mode: fullscreen)').matches
+        ));
+      if (standalone) document.documentElement.classList.add('pwa-standalone');
+    })();
+  </script>
 
   <!-- Dynamic OG tags: replaced server-side for room invite links -->
   <!--OG_TAGS-->
@@ -26,7 +40,7 @@
   <link rel="icon" type="image/png" sizes="96x96" href="/images/favicon-96.png" />
   <link rel="icon" type="image/png" sizes="48x48" href="/images/favicon-48.png" />
   <link rel="icon" type="image/svg+xml" href="/images/favicon.svg?v=30" />
-  <link rel="apple-touch-icon" href="/images/apple-touch-icon.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon.png" />
   <link rel="manifest" href="/manifest.json" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -42,7 +56,7 @@
       href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&family=Manrope:wght@500;600;700;800&family=Unbounded:wght@500;600;700&display=swap"
       rel="stylesheet" />
   </noscript>
-  <link rel="stylesheet" href="style.css?v=62" />
+  <link rel="stylesheet" href="style.css?v=68" />
   <link rel="stylesheet" href="css/kinetic-game.css?v=9" />
   <link rel="stylesheet" href="css/arcade-lobby.css?v=4" />
 
@@ -68,14 +82,14 @@
       deploy, matching the pattern already used for style.css above.
   -->
   <script defer src="/socket.io/socket.io.js"></script>
-  <script defer src="shared/game-modes.js?v=4"></script>
-  <script defer src="shared/cosmetics.js?v=4"></script>
-  <script defer src="assets/cards.js?v=36"></script>
+  <script defer src="shared/game-modes.js?v=5"></script>
+  <script defer src="shared/cosmetics.js?v=6"></script>
+  <script defer src="assets/cards.js?v=37"></script>
   <script defer src="sounds.js?v=1"></script>
   <script defer src="voice.js?v=2"></script>
-  <script defer src="renderer.js?v=62"></script>
-  <script defer src="game.js?v=49"></script>
-  <script defer src="main.js?v=73"></script>
+  <script defer src="renderer.js?v=63"></script>
+  <script defer src="game.js?v=50"></script>
+  <script defer src="main.js?v=79"></script>
 
   <style>
     /* Visually hides labels for sighted users while keeping them for screen readers */
@@ -94,6 +108,33 @@
 </head>
 
 <body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="ico-bag" viewBox="0 0 24 24"><path d="M6 8h12l-1.2 12H7.2L6 8z" fill="currentColor"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
+    <symbol id="ico-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#ffd23f" stroke="#8a6410" stroke-width="1.6"/><path d="M12 6.2v11.6M9.2 9.1c.5-.7 1.4-1.1 2.8-1.1 1.7 0 2.8.7 2.8 1.9s-1.1 1.7-2.8 2-2.8.7-2.8 1.9 1.1 1.9 2.8 1.9c1.4 0 2.3-.4 2.8-1.1" stroke="#6b4e0a" stroke-width="1.5" stroke-linecap="round" fill="none"/></symbol>
+    <symbol id="ico-friends" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3" fill="currentColor"/><circle cx="16.5" cy="9" r="2.3" fill="currentColor" opacity=".75"/><path d="M3.2 19c.9-3.2 3-4.6 5.8-4.6s4.9 1.4 5.8 4.6" fill="currentColor"/><path d="M14.2 15.2c1.5-.5 3 .1 4 1.5.7 1 1.1 2 1.3 2.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="ico-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M4 12h16M12 4c2.2 2.1 3.4 4.7 3.4 8s-1.2 5.9-3.4 8c-2.2-2.1-3.4-4.7-3.4-8s1.2-5.9 3.4-8z" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+    <symbol id="ico-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.4" fill="currentColor"/><path d="M5 19c1.2-3.4 3.6-5 7-5s5.8 1.6 7 5" fill="currentColor"/></symbol>
+    <symbol id="ico-trophy" viewBox="0 0 24 24"><path d="M7 4h10v6a5 5 0 0 1-10 0V4z" fill="currentColor"/><path d="M7 6H4.5a2.5 2.5 0 0 0 2.5 4.5M17 6h2.5a2.5 2.5 0 0 1-2.5 4.5M12 15v3M8 21h8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="ico-crown" viewBox="0 0 24 24"><path d="M3 16l2.2-8 4.3 4.2L12 6l2.5 6.2L18.8 8 21 16H3z" fill="currentColor"/><path d="M4 18.5h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="ico-spark" viewBox="0 0 24 24"><path d="M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8z" fill="currentColor"/></symbol>
+    <symbol id="ico-inbox" viewBox="0 0 24 24"><path d="M4 13l2-8h12l2 8v5H4v-5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M4 13h4.5a3.5 3.5 0 0 0 7 0H20" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
+    <symbol id="ico-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="ico-calendar" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M4 10h16M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="ico-gift" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="1.5" fill="currentColor"/><path d="M12 10v10M4 14h16" stroke="#0c1020" stroke-width="1.4"/><path d="M12 10c-2-4-6-3.2-6-1.2S10 10 12 10c2-4 6-3.2 6-1.2S14 10 12 10z" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+    <symbol id="ico-cards" viewBox="0 0 24 24"><rect x="3" y="6" width="10" height="14" rx="1.6" fill="currentColor" opacity=".45" transform="rotate(-12 8 13)"/><rect x="10" y="4" width="10" height="14" rx="1.6" fill="currentColor"/></symbol>
+    <symbol id="ico-book" viewBox="0 0 24 24"><path d="M4 5h7a3 3 0 0 1 3 3v12a2.5 2.5 0 0 0-2.5-2H4V5z" fill="currentColor"/><path d="M20 5h-7a3 3 0 0 0-3 3v12a2.5 2.5 0 0 1 2.5-2H20V5z" fill="currentColor" opacity=".65"/></symbol>
+    <symbol id="ico-scroll" viewBox="0 0 24 24"><path d="M7 3.5h9a2 2 0 0 1 2 2V19l-3.2-1.6L12 19l-2.8-1.6L6 19V5.5a2 2 0 0 1 1-2z" fill="currentColor"/></symbol>
+    <symbol id="ico-chat" viewBox="0 0 24 24"><path d="M5 5h14v9H9l-4 3.5V5z" fill="currentColor"/></symbol>
+    <symbol id="ico-lock" viewBox="0 0 24 24"><rect x="6" y="10" width="12" height="9" rx="2" fill="currentColor"/><path d="M8.5 10V8a3.5 3.5 0 0 1 7 0v2" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
+    <symbol id="ico-wheel" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M12 4v3.5M12 16.5V20M4 12h3.5M16.5 12H20" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="ico-ad" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2" fill="currentColor"/><path d="M10 9.5v5l5-2.5-5-2.5z" fill="#0c1020"/></symbol>
+    <symbol id="ico-bot" viewBox="0 0 24 24"><rect x="5" y="8" width="14" height="11" rx="3" fill="currentColor"/><circle cx="9.5" cy="13" r="1.4" fill="#0c1020"/><circle cx="14.5" cy="13" r="1.4" fill="#0c1020"/><path d="M12 4v4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="ico-sound" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4V9z" fill="currentColor"/><path d="M16 9.5a3.5 3.5 0 0 1 0 5M18.5 7a6.5 6.5 0 0 1 0 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="ico-mute" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4V9z" fill="currentColor"/><path d="M16 10l5 5M21 10l-5 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="ico-refresh" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2-4.9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M19 4v5h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="ico-swap" viewBox="0 0 24 24"><path d="M4 8h12M14 5l4 3-4 3M20 16H8M10 13l-4 3 4 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="ico-headphones" viewBox="0 0 24 24"><path d="M4 13v4a2 2 0 0 0 2 2h1v-7H6a8 8 0 0 1 12 0h-1v7h1a2 2 0 0 0 2-2v-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+  </svg>
   <noscript>
     <div style="padding:2rem;text-align:center;font-family:sans-serif;color:#fff;background:#0f0f1a;">
       Playunofree needs JavaScript enabled to play. Please enable it in your browser settings and reload.
@@ -121,14 +162,16 @@
     </a>
     <div class="app-bar-actions">
       <!-- Shop: spend earned coins on cosmetics -->
-      <button id="btn-open-shop" class="btn-app-icon" aria-label="Cosmetics shop">🛍️</button>
+      <button id="btn-open-shop" class="btn-app-icon" aria-label="Cosmetics shop"><svg class="ico" viewBox="0 0 24 24"><use href="#ico-bag"/></svg></button>
+      <button id="btn-open-friends" class="btn-app-icon" type="button" aria-label="Friends"><svg class="ico" viewBox="0 0 24 24"><use href="#ico-friends"/></svg><span id="friends-badge" class="friends-badge" hidden></span></button>
+      <button id="btn-open-global-chat" class="btn-app-icon" type="button" aria-label="Global chat"><svg class="ico" viewBox="0 0 24 24"><use href="#ico-globe"/></svg><span id="global-chat-unread" class="friends-badge" hidden></span></button>
       <!-- Coins + level chip: opens the rewards panel (works without signup) -->
       <button id="progress-chip" class="progress-chip" hidden aria-label="Your rewards and challenges">
-        <span class="chip-coins">🪙 <b id="chip-coins">0</b></span>
+        <span class="chip-coins"><svg class="ico" viewBox="0 0 24 24"><use href="#ico-coin"/></svg> <b id="chip-coins">0</b></span>
         <span class="chip-level">Lv <b id="chip-level">1</b></span>
         <span id="chip-daily-dot" class="chip-daily-dot" hidden aria-label="Daily reward available"></span>
       </button>
-      <button id="btn-open-auth" class="btn-account">👤 Sign in</button>
+      <button id="btn-open-auth" class="btn-account"><svg class="ico" viewBox="0 0 24 24"><use href="#ico-user"/></svg> Sign in</button>
       <div id="account-chip" class="account-chip" hidden>
         <img id="account-avatar" class="account-avatar" alt="" hidden />
         <span id="account-name"></span>
@@ -136,11 +179,14 @@
       </div>
       <button id="btn-app-menu" class="btn-app-menu" aria-label="Menu" aria-expanded="false">☰</button>
       <nav id="app-menu" class="app-menu" hidden>
-        <a href="/leaderboard">🏆 Leaderboard</a>
-        <a href="/how-to-play">📖 How to Play</a>
-        <a href="/game-modes">🎮 Game Modes</a>
-        <a href="/rules">📜 Rules</a>
-        <a href="/contact">💬 Contact & Support</a>
+        <a href="/leaderboard"><svg class="ico" viewBox="0 0 24 24"><use href="#ico-trophy"/></svg> Leaderboard</a>
+        <button type="button" id="menu-friends" class="app-menu-btn"><svg class="ico" viewBox="0 0 24 24"><use href="#ico-friends"/></svg> <span id="menu-friends-label">Friends</span></button>
+        <button type="button" id="menu-global-chat" class="app-menu-btn"><svg class="ico" viewBox="0 0 24 24"><use href="#ico-globe"/></svg> <span id="menu-global-label">Global chat</span></button>
+        <a href="/how-to-play"><svg class="ico" viewBox="0 0 24 24"><use href="#ico-book"/></svg> How to Play</a>
+        <a href="/game-modes"><svg class="ico" viewBox="0 0 24 24"><use href="#ico-cards"/></svg> Game Modes</a>
+        <a href="/rules"><svg class="ico" viewBox="0 0 24 24"><use href="#ico-scroll"/></svg> Rules</a>
+        <a href="/contact"><svg class="ico" viewBox="0 0 24 24"><use href="#ico-chat"/></svg> Contact &amp; Support</a>
+        <button type="button" id="menu-install-app" class="app-menu-btn" hidden>Install app — play fullscreen</button>
       </nav>
     </div>
   </header>
@@ -181,12 +227,12 @@
 
         <div class="mode-tiles">
           <button id="btn-play-bots" class="btn mode-tile mode-tile--bots" type="button">
-            <span class="mode-tile-art" aria-hidden="true">🤖</span>
+            <span class="mode-tile-art" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><use href="#ico-bot"/></svg></span>
             <span class="mode-tile-title">Vs Bots</span>
             <span class="mode-tile-sub">Practice solo</span>
           </button>
           <button id="btn-browse" class="btn mode-tile mode-tile--browse" type="button">
-            <span class="mode-tile-art" aria-hidden="true">🌐</span>
+            <span class="mode-tile-art" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><use href="#ico-globe"/></svg></span>
             <span class="mode-tile-title">Browse</span>
             <span class="mode-tile-sub">Public tables</span>
           </button>
@@ -210,7 +256,7 @@
           <div class="tab-panel" id="panel-create" role="tabpanel">
             <label class="private-toggle-row" for="private-room-toggle">
               <div class="private-toggle-info">
-                <span class="private-toggle-icon">🔒</span>
+                <span class="private-toggle-icon"><svg class="ico" viewBox="0 0 24 24"><use href="#ico-lock"/></svg></span>
                 <div>
                   <span class="private-toggle-title">Private Room</span>
                   <span class="private-toggle-desc">Only joinable via invite link</span>
@@ -239,7 +285,7 @@
           </div>
         </div>
 
-        <a href="/leaderboard" class="leaderboard-link">🏆 View Leaderboard</a>
+        <a href="/leaderboard" class="leaderboard-link"><svg class="ico" viewBox="0 0 24 24"><use href="#ico-trophy"/></svg> View Leaderboard</a>
       </div>
     </div>
 
@@ -296,7 +342,7 @@
           <h2 class="browse-title">Public Rooms</h2>
           <div class="browse-top-actions">
             <button id="btn-refresh-rooms" class="btn btn-icon-pill" title="Refresh room list" aria-label="Refresh">
-              🔄
+              <svg class="ico" viewBox="0 0 24 24"><use href="#ico-refresh"/></svg>
             </button>
           </div>
         </div>
@@ -323,11 +369,11 @@
         <p class="share-text">Share this code with friends!</p>
         <button id="btn-copy-link" class="btn btn-ghost btn-share" title="Copy invite link"
           aria-label="Copy invite link">
-          🔗 Copy Invite Link
+          <svg class="ico" viewBox="0 0 24 24"><use href="#ico-scroll"/></svg> Copy Invite Link
         </button>
         <button id="btn-share-whatsapp" class="btn btn-ghost btn-share btn-whatsapp" title="Share invite on WhatsApp"
           aria-label="Share invite on WhatsApp">
-          💬 Share on WhatsApp
+          <svg class="ico" viewBox="0 0 24 24"><use href="#ico-chat"/></svg> Share on WhatsApp
         </button>
       </div>
 
@@ -346,7 +392,7 @@
         <div id="rules-container"></div>
 
         <button id="btn-add-bot" class="btn btn-outline btn-add-bot" title="Add a bot player">
-          🤖 Add Bot
+          <svg class="ico" viewBox="0 0 24 24"><use href="#ico-bot"/></svg> Add Bot
         </button>
       </div>
 
@@ -369,7 +415,7 @@
       <span class="ping-dot"></span>
       <span class="ping-ms">-- ms</span>
     </div>
-    <button id="btn-manage-players" class="btn-manage-players" style="display: none;" title="Manage Players">👥</button>
+    <button id="btn-manage-players" class="btn-manage-players" style="display: none;" title="Manage Players"><svg class="ico" viewBox="0 0 24 24"><use href="#ico-friends"/></svg></button>
     <button id="btn-surrender" class="btn-surrender" title="Surrender and leave the game"
       aria-label="Surrender and leave the game">🏳️</button>
     <button id="btn-emote" class="btn-emote" title="Send a reaction" aria-label="Send a reaction">😀</button>
@@ -377,8 +423,8 @@
     <button id="btn-god-fine" class="btn-god-give btn-god-fine" title="Fine a player +2 (God Mode)" aria-label="Fine a player two cards" style="display: none;">⚡</button>
     <button id="btn-god-unlock" class="btn-god-give btn-god-unlock" title="Enter God Mode" aria-label="Enter God Mode" style="display: none;">👁</button>
     <div id="emote-picker" class="emote-picker" hidden></div>
-    <button id="btn-card-style" class="btn-card-style" title="Appearance" aria-label="Change table design and card style" style="z-index: 9999; pointer-events: auto;" onclick="document.getElementById('card-style-modal').style.display='flex'; if(typeof updateCardStyleUI === 'function') updateCardStyleUI();">🎴</button>
-    <button id="btn-sound" class="btn-sound" title="Toggle sound" aria-label="Toggle sound">🔊</button>
+    <button id="btn-card-style" class="btn-card-style" title="Appearance" aria-label="Change table design and card style" style="z-index: 9999; pointer-events: auto;" onclick="document.getElementById('card-style-modal').style.display='flex'; if(typeof updateCardStyleUI === 'function') updateCardStyleUI();"><svg class="ico" viewBox="0 0 24 24"><use href="#ico-cards"/></svg></button>
+    <button id="btn-sound" class="btn-sound" title="Toggle sound" aria-label="Toggle sound"><svg class="ico" viewBox="0 0 24 24"><use href="#ico-sound"/></svg></button>
     <button id="btn-fullscreen" class="btn-fullscreen" title="Fullscreen / Landscape"
       aria-label="Toggle fullscreen">⛶</button>
   </div>
@@ -389,16 +435,16 @@
        mic state is shown beside their name (canvas seats in game, list rows in
        the waiting room) rather than in a separate roster. -->
   <button id="btn-voice" class="btn-voice" type="button" title="Join voice chat"
-    aria-label="Join voice chat">🎧</button>
+    aria-label="Join voice chat"><svg class="ico" viewBox="0 0 24 24"><use href="#ico-headphones"/></svg></button>
 
   <!-- ── Room Chat ──
        Text chat with emoji, available in the waiting room and in-game. Shown by
        main.js whenever you're seated in a room. -->
-  <button id="btn-chat" class="btn-chat" type="button" title="Chat" aria-label="Open chat" hidden>💬<span
+  <button id="btn-chat" class="btn-chat" type="button" title="Chat" aria-label="Open chat" hidden><svg class="ico" viewBox="0 0 24 24"><use href="#ico-chat"/></svg><span
       id="chat-unread" class="chat-unread" hidden></span></button>
   <div id="chat-panel" class="chat-panel" hidden>
     <div class="chat-panel-header">
-      <span>💬 Room Chat</span>
+      <span><svg class="ico" viewBox="0 0 24 24"><use href="#ico-chat"/></svg> Room Chat</span>
       <button id="btn-close-chat" class="btn-close" aria-label="Close chat">✕</button>
     </div>
     <div id="chat-messages" class="chat-messages" aria-live="polite"></div>
@@ -540,7 +586,7 @@
   <div id="profile-modal" class="modal" style="display: none;">
     <div class="modal-content profile-modal-content">
       <div class="modal-header">
-        <h3>👤 Your Profile</h3>
+        <h3><svg class="ico" viewBox="0 0 24 24"><use href="#ico-user"/></svg> Your Profile</h3>
         <button id="btn-close-profile" class="btn-close">✕</button>
       </div>
 
@@ -568,18 +614,57 @@
     </div>
   </div>
 
+  <!-- Friends: requests, list, and how you rank against them -->
+  <div id="friends-modal" class="modal" style="display: none;">
+    <div class="modal-content friends-modal-content">
+      <div class="modal-header">
+        <h3><svg class="ico" viewBox="0 0 24 24"><use href="#ico-friends"/></svg> Friends</h3>
+        <button id="btn-close-friends" class="btn-close" type="button">✕</button>
+      </div>
+      <div class="store-nav" role="tablist">
+        <button class="store-nav-btn store-nav-btn--active" data-friends="board" type="button"><svg class="ico" viewBox="0 0 24 24"><use href="#ico-trophy"/></svg> Ranks</button>
+        <button class="store-nav-btn" data-friends="requests" type="button"><svg class="ico" viewBox="0 0 24 24"><use href="#ico-inbox"/></svg> Requests</button>
+        <button class="store-nav-btn" data-friends="add" type="button"><svg class="ico" viewBox="0 0 24 24"><use href="#ico-plus"/></svg> Add</button>
+      </div>
+      <div id="friends-board" class="friends-pane"></div>
+      <div id="friends-requests" class="friends-pane" hidden></div>
+      <div id="friends-add" class="friends-pane" hidden>
+        <p class="store-lead">Search by the name they use on the leaderboard.</p>
+        <div class="friends-add-row">
+          <input id="friends-search" class="chat-input" maxlength="16" placeholder="Player name" autocomplete="off" />
+          <button id="btn-friends-search" class="btn btn-primary" type="button">Search</button>
+        </div>
+        <div id="friends-search-results"></div>
+      </div>
+      <p id="friends-error" class="auth-error" hidden></p>
+    </div>
+  </div>
+
+  <!-- Global chat: everyone on the site, separate from a table's room chat -->
+  <div id="global-chat" class="chat-panel global-chat" hidden>
+    <div class="chat-panel-header">
+      <span><svg class="ico" viewBox="0 0 24 24"><use href="#ico-globe"/></svg> Global chat</span>
+      <button id="btn-close-global-chat" class="btn-close" type="button" aria-label="Close global chat">✕</button>
+    </div>
+    <div id="global-chat-messages" class="chat-messages" aria-live="polite"></div>
+    <div class="chat-input-row">
+      <input id="global-chat-input" class="chat-input" maxlength="200" placeholder="Message everyone…" autocomplete="off" />
+      <button id="btn-global-chat-send" class="btn-chat-send" type="button" aria-label="Send">➤</button>
+    </div>
+  </div>
+
   <!-- Store: cosmetics + coin packs + VIP pass + season track -->
   <div id="shop-modal" class="modal" style="display: none;">
     <div class="modal-content store-modal-content">
       <div class="modal-header">
-        <h3>🛍️ Store <span class="shop-coins-chip">🪙 <b id="shop-coins">0</b></span></h3>
+        <h3><svg class="ico" viewBox="0 0 24 24"><use href="#ico-bag"/></svg> Store <span class="shop-coins-chip"><svg class="ico" viewBox="0 0 24 24"><use href="#ico-coin"/></svg> <b id="shop-coins">0</b></span></h3>
         <button id="btn-close-shop" class="btn-close">✕</button>
       </div>
       <div class="store-nav" role="tablist">
-        <button class="store-nav-btn store-nav-btn--active" data-store="cosmetics" type="button">✨ Cosmetics</button>
-        <button class="store-nav-btn" data-store="coins" type="button">🪙 Coins</button>
-        <button class="store-nav-btn" data-store="vip" type="button">👑 VIP</button>
-        <button class="store-nav-btn" data-store="season" type="button">🏆 Season</button>
+        <button class="store-nav-btn store-nav-btn--active" data-store="cosmetics" type="button"><svg class="ico" viewBox="0 0 24 24"><use href="#ico-spark"/></svg> Cosmetics</button>
+        <button class="store-nav-btn" data-store="coins" type="button"><svg class="ico" viewBox="0 0 24 24"><use href="#ico-coin"/></svg> Coins</button>
+        <button class="store-nav-btn" data-store="vip" type="button"><svg class="ico" viewBox="0 0 24 24"><use href="#ico-crown"/></svg> VIP</button>
+        <button class="store-nav-btn" data-store="season" type="button"><svg class="ico" viewBox="0 0 24 24"><use href="#ico-trophy"/></svg> Season</button>
       </div>
 
       <div class="store-section" id="store-cosmetics">
@@ -591,17 +676,17 @@
       <div class="store-section" id="store-coins" hidden>
         <p class="store-lead">Top up instantly. Coins unlock cosmetics &amp; gifts — never an in-game advantage.</p>
         <div id="coin-pack-grid" class="coinpack-grid"></div>
-        <p id="coins-free-note" class="rewards-note">💡 Prefer free? Earn coins with daily logins, rewarded ads, the wheel, and referrals — all in the 🎁 Rewards panel.</p>
+        <p id="coins-free-note" class="rewards-note">Prefer free coins? Daily login, the wheel, and referrals are in the Rewards panel.</p>
       </div>
 
       <div class="store-section" id="store-vip" hidden>
         <div id="vip-status" class="vip-status"></div>
         <div id="vip-grid" class="vip-grid"></div>
         <ul class="vip-perks">
-          <li>🚫 Removes all ads</li>
-          <li>✨ 2× coins on everything you earn</li>
-          <li>🏆 Unlocks VIP-only season tiers</li>
-          <li>💛 Supports a tiny indie game</li>
+          <li><svg class="ico" viewBox="0 0 24 24"><use href="#ico-lock"/></svg> Removes all ads</li>
+          <li><svg class="ico" viewBox="0 0 24 24"><use href="#ico-coin"/></svg> 2× coins on everything you earn</li>
+          <li><svg class="ico" viewBox="0 0 24 24"><use href="#ico-trophy"/></svg> Unlocks VIP-only season tiers</li>
+          <li><svg class="ico" viewBox="0 0 24 24"><use href="#ico-spark"/></svg> Supports a tiny indie game</li>
         </ul>
       </div>
 
@@ -616,7 +701,7 @@
   <div id="rewards-modal" class="modal" style="display: none;">
     <div class="modal-content rewards-modal-content">
       <div class="modal-header">
-        <h3>🎁 Rewards</h3>
+        <h3><svg class="ico" viewBox="0 0 24 24"><use href="#ico-gift"/></svg> Rewards</h3>
         <button id="btn-close-rewards" class="btn-close">✕</button>
       </div>
 
@@ -629,30 +714,30 @@
           <div class="xp-bar"><div id="xp-fill" class="xp-fill"></div></div>
           <span id="xp-label" class="xp-label"></span>
         </div>
-        <div class="rewards-coins" aria-label="Coins">🪙 <b id="rewards-coins">0</b></div>
+        <div class="rewards-coins" aria-label="Coins"><svg class="ico" viewBox="0 0 24 24"><use href="#ico-coin"/></svg> <b id="rewards-coins">0</b></div>
       </div>
 
       <div class="store-nav" role="tablist">
-        <button class="rewards-nav-btn rewards-nav-btn--active" data-rewards="daily" type="button">📅 Daily</button>
-        <button class="rewards-nav-btn" data-rewards="earn" type="button">💰 Earn</button>
-        <button class="rewards-nav-btn" data-rewards="wallet" type="button">📜 Wallet</button>
+        <button class="rewards-nav-btn rewards-nav-btn--active" data-rewards="daily" type="button"><svg class="ico" viewBox="0 0 24 24"><use href="#ico-calendar"/></svg> Daily</button>
+        <button class="rewards-nav-btn" data-rewards="earn" type="button"><svg class="ico" viewBox="0 0 24 24"><use href="#ico-coin"/></svg> Earn</button>
+        <button class="rewards-nav-btn" data-rewards="wallet" type="button"><svg class="ico" viewBox="0 0 24 24"><use href="#ico-scroll"/></svg> Wallet</button>
       </div>
 
       <div class="rewards-section" id="rewards-daily">
-        <p class="profile-section-title">📅 Daily Login <span id="login-streak" class="login-streak"></span></p>
+        <p class="profile-section-title"><svg class="ico" viewBox="0 0 24 24"><use href="#ico-calendar"/></svg> Daily Login <span id="login-streak" class="login-streak"></span></p>
         <div id="login-calendar" class="login-calendar"></div>
         <button id="btn-claim-daily" class="btn btn-primary" style="width:100%;margin-top:8px;">Claim Today's Reward</button>
 
-        <p class="profile-section-title">☀️ Daily Challenges</p>
+        <p class="profile-section-title"><svg class="ico" viewBox="0 0 24 24"><use href="#ico-spark"/></svg> Daily Challenges</p>
         <div id="daily-challenges" class="challenge-list"></div>
 
-        <p class="profile-section-title">📆 Weekly Challenges</p>
+        <p class="profile-section-title"><svg class="ico" viewBox="0 0 24 24"><use href="#ico-calendar"/></svg> Weekly Challenges</p>
         <div id="weekly-challenges" class="challenge-list"></div>
       </div>
 
       <div class="rewards-section" id="rewards-earn" hidden>
         <div class="earn-card">
-          <div class="earn-card-icon">📺</div>
+          <div class="earn-card-icon"><svg class="ico" viewBox="0 0 24 24"><use href="#ico-ad"/></svg></div>
           <div class="earn-card-body">
             <span class="earn-card-title">Watch an ad</span>
             <span class="earn-card-sub" id="ad-reward-sub">Get free coins</span>
@@ -660,7 +745,7 @@
           <button id="btn-watch-ad" class="btn btn-primary earn-card-btn" type="button">Watch</button>
         </div>
         <div class="earn-card">
-          <div class="earn-card-icon">🎡</div>
+          <div class="earn-card-icon"><svg class="ico" viewBox="0 0 24 24"><use href="#ico-wheel"/></svg></div>
           <div class="earn-card-body">
             <span class="earn-card-title">Spin the wheel</span>
             <span class="earn-card-sub" id="spin-sub">1 free spin daily</span>
@@ -668,7 +753,7 @@
           <button id="btn-open-wheel" class="btn btn-primary earn-card-btn" type="button">Spin</button>
         </div>
         <div class="earn-card earn-card--refer">
-          <div class="earn-card-icon">🤝</div>
+          <div class="earn-card-icon"><svg class="ico" viewBox="0 0 24 24"><use href="#ico-friends"/></svg></div>
           <div class="earn-card-body">
             <span class="earn-card-title">Refer &amp; earn</span>
             <span class="earn-card-sub" id="refer-sub">Invite friends — you both get coins</span>
@@ -676,7 +761,7 @@
           <button id="btn-open-refer" class="btn btn-primary earn-card-btn" type="button">Invite</button>
         </div>
         <div class="earn-card">
-          <div class="earn-card-icon">🎁</div>
+          <div class="earn-card-icon"><svg class="ico" viewBox="0 0 24 24"><use href="#ico-gift"/></svg></div>
           <div class="earn-card-body">
             <span class="earn-card-title">Gift coins</span>
             <span class="earn-card-sub">Send coins to a friend</span>
@@ -686,7 +771,7 @@
       </div>
 
       <div class="rewards-section" id="rewards-wallet" hidden>
-        <p class="profile-section-title">📜 Transaction History</p>
+        <p class="profile-section-title"><svg class="ico" viewBox="0 0 24 24"><use href="#ico-scroll"/></svg> Transaction History</p>
         <div id="wallet-list" class="wallet-list"></div>
       </div>
     </div>
@@ -696,17 +781,17 @@
   <div id="wheel-modal" class="modal" style="display: none;">
     <div class="modal-content wheel-modal-content">
       <div class="modal-header">
-        <h3>🎡 Spin the Wheel</h3>
+        <h3><svg class="ico" viewBox="0 0 24 24"><use href="#ico-wheel"/></svg> Spin the Wheel</h3>
         <button id="btn-close-wheel" class="btn-close">✕</button>
       </div>
       <div class="wheel-stage">
         <div class="wheel-pointer"></div>
         <div id="wheel" class="wheel"></div>
-        <div class="wheel-hub">🎡</div>
+        <div class="wheel-hub"><svg class="ico" viewBox="0 0 24 24"><use href="#ico-wheel"/></svg></div>
       </div>
       <p id="wheel-status" class="wheel-status">1 free spin a day — good luck!</p>
       <button id="btn-spin-free" class="btn btn-primary btn-large" style="width:100%;" type="button">Free Spin</button>
-      <button id="btn-spin-ad" class="btn btn-outline" style="width:100%;margin-top:8px;" type="button">📺 Watch an ad for an extra spin</button>
+      <button id="btn-spin-ad" class="btn btn-outline" style="width:100%;margin-top:8px;" type="button"><svg class="ico" viewBox="0 0 24 24"><use href="#ico-ad"/></svg> Watch an ad for an extra spin</button>
     </div>
   </div>
 
@@ -714,7 +799,7 @@
   <div id="refer-modal" class="modal" style="display: none;">
     <div class="modal-content">
       <div class="modal-header">
-        <h3>🤝 Refer &amp; Earn</h3>
+        <h3><svg class="ico" viewBox="0 0 24 24"><use href="#ico-friends"/></svg> Refer &amp; Earn</h3>
         <button id="btn-close-refer" class="btn-close">✕</button>
       </div>
       <p class="store-lead" id="refer-lead"></p>
@@ -723,8 +808,8 @@
         <div class="refer-code" id="refer-code">------</div>
       </div>
       <div class="refer-actions">
-        <button id="btn-copy-refer" class="btn btn-primary" type="button">🔗 Copy invite link</button>
-        <button id="btn-share-refer" class="btn btn-outline btn-whatsapp" type="button">💬 WhatsApp</button>
+        <button id="btn-copy-refer" class="btn btn-primary" type="button"><svg class="ico" viewBox="0 0 24 24"><use href="#ico-scroll"/></svg> Copy invite link</button>
+        <button id="btn-share-refer" class="btn btn-outline btn-whatsapp" type="button"><svg class="ico" viewBox="0 0 24 24"><use href="#ico-chat"/></svg> WhatsApp</button>
       </div>
       <div id="refer-stats" class="refer-stats"></div>
       <div class="refer-redeem">
@@ -742,7 +827,7 @@
   <div id="gift-modal" class="modal" style="display: none;">
     <div class="modal-content">
       <div class="modal-header">
-        <h3>🎁 Gift Coins</h3>
+        <h3><svg class="ico" viewBox="0 0 24 24"><use href="#ico-gift"/></svg> Gift Coins</h3>
         <button id="btn-close-gift" class="btn-close">✕</button>
       </div>
       <p class="store-lead">Send coins to a friend by their friend code or name. Sign-in required.</p>
@@ -778,7 +863,7 @@
   <div id="seven-swap-modal" class="modal" style="display: none;">
     <div class="modal-content">
       <div class="modal-header">
-        <h3>🔄 Swap hands with…</h3>
+        <h3><svg class="ico" viewBox="0 0 24 24"><use href="#ico-swap"/></svg> Swap hands with…</h3>
         <button id="btn-close-seven-swap" class="btn-close">✕</button>
       </div>
       <ul id="seven-swap-list"></ul>
@@ -910,6 +995,33 @@
       <div class="spinner"></div>
       <h3>Reconnecting...</h3>
       <p id="reconnect-message">Attempting to reconnect to server</p>
+    </div>
+  </div>
+
+  <div id="pwa-install" class="pwa-install" hidden>
+    <img class="pwa-install-icon" src="/images/apple-touch-icon.png" width="40" height="40" alt="" />
+    <div class="pwa-install-copy">
+      <strong>Play fullscreen</strong>
+      <p id="pwa-install-text">Add UNO Free to your Home Screen to hide the browser bars.</p>
+    </div>
+    <button type="button" id="btn-pwa-install" class="btn btn-primary pwa-install-btn">Install</button>
+    <button type="button" id="btn-pwa-dismiss" class="pwa-install-dismiss" aria-label="Dismiss install prompt">✕</button>
+  </div>
+
+  <!-- iPhone / iPad: Safari has no install prompt, so spell out Add to Home Screen -->
+  <div id="pwa-ios-modal" class="modal" style="display: none;" role="dialog" aria-labelledby="pwa-ios-title" aria-modal="true">
+    <div class="modal-content pwa-ios-content">
+      <div class="modal-header">
+        <h3 id="pwa-ios-title">Play fullscreen on iPhone</h3>
+        <button type="button" id="btn-close-pwa-ios" class="btn-close" aria-label="Close">✕</button>
+      </div>
+      <p class="pwa-ios-lead">Safari keeps its address bar on screen. Add the game to your Home Screen and it opens like an app, with the table filling the phone.</p>
+      <ol class="pwa-ios-steps">
+        <li>Tap the <strong>Share</strong> button (square with an arrow).</li>
+        <li>Scroll and tap <strong>Add to Home Screen</strong>.</li>
+        <li>Tap <strong>Add</strong>, then open <strong>UNO Free</strong> from your Home Screen.</li>
+      </ol>
+      <button type="button" id="btn-pwa-ios-done" class="btn btn-primary btn-large" style="width:100%;">Got it</button>
     </div>
   </div>
 

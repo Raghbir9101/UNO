@@ -748,9 +748,36 @@ function getProgressView(uid) {
   };
 }
 
+// Pay a closed week's top finishers once. Idempotent per player per week.
+function grantWeeklyPodium(uid, week, place) {
+  if (!uid) return false;
+  const rec = progressStore.getPlayer(uid);
+  if (!Array.isArray(rec.podiumWeeks)) rec.podiumWeeks = [];
+  if (rec.podiumWeeks.includes(week)) return false;
+  rec.podiumWeeks.push(week);
+  if (rec.podiumWeeks.length > 30) rec.podiumWeeks = rec.podiumWeeks.slice(-30);
+  recordCoins(rec, uid, config.WEEKLY_PODIUM_COINS, 'weekly_podium', { week, place });
+  progressStore.saveSoon(uid);
+  return true;
+}
+
+function settleWeeklyPodiums() {
+  const batches = statsStore.closedPodiums(config.WEEKLY_PODIUM_PLACES || 3);
+  let paid = 0;
+  for (const batch of batches) {
+    for (const p of batch.winners) {
+      if (grantWeeklyPodium(p.uid, batch.week, p.place)) paid++;
+    }
+    statsStore.markWeekPaid(batch.week);
+  }
+  if (paid) console.log(`[podium] paid ${paid} weekly top-3 prize(s)`);
+  return paid;
+}
+
 module.exports = {
   processGameEnd, claimDailyLogin, getProgressView, dayKey, weekKey,
   buyItem, equipItem, getVictoryFx,
+  settleWeeklyPodiums,
   // Economy v2
   issueAdNonce, claimAdReward,
   spinWheel,

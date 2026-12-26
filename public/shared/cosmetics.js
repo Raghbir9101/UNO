@@ -22,7 +22,7 @@
     tableTheme: { label: 'Tables',      icon: '🌌' },
     cardBack:   { label: 'Card Backs',  icon: '🂠' },
     avatar:     { label: 'Avatars',     icon: '😎' },
-    victory:    { label: 'Victory FX',  icon: '🎆' },
+    victory:    { label: 'Victory',     icon: '🎆' },
   };
 
   const RARITIES = {
@@ -225,6 +225,111 @@
     'avatar-ghost':   { cat: 'avatar', name: 'Ghost',   price: 500,  rarity: 'common',    emoji: '👻' },
     'avatar-frog':    { cat: 'avatar', name: 'Frog',    price: 500,  rarity: 'common',    emoji: '🐸' },
     'avatar-crown':   { cat: 'avatar', name: 'Royal',   price: 1500, rarity: 'legendary', emoji: '👑' },
+
+    // ── More sinks so a full coin purse still has something to buy ──
+    'card-theme-arctic': {
+      cat: 'cardTheme', name: 'Arctic', price: 900, rarity: 'common',
+      palette: {
+        red:    { fill: '#ff6b81', dark: '#7a2436', light: '#ffb3c0', name: 'Red',    text: '#fff' },
+        blue:   { fill: '#7ecbff', dark: '#245a80', light: '#c7e8ff', name: 'Blue',   text: '#06263a' },
+        green:  { fill: '#8ef0c8', dark: '#1f6650', light: '#d2f8e8', name: 'Green',  text: '#063528' },
+        yellow: { fill: '#ffe9a0', dark: '#807040', light: '#fff4cf', name: 'Yellow', text: '#3a3208' },
+        wild:   { fill: '#10202c', dark: '#060e14', light: '#2a4558', name: 'Wild',   text: '#e8f6ff' },
+      },
+    },
+    'card-theme-desert': {
+      cat: 'cardTheme', name: 'Desert', price: 1100, rarity: 'common',
+      palette: {
+        red:    { fill: '#e25b3a', dark: '#6e2414', light: '#f2a88f', name: 'Red',    text: '#fff5ea' },
+        blue:   { fill: '#4aa3c7', dark: '#1a4a5c', light: '#9fd4e6', name: 'Blue',   text: '#fff' },
+        green:  { fill: '#7dae55', dark: '#35521e', light: '#b7d49a', name: 'Green',  text: '#14240a' },
+        yellow: { fill: '#f0c14b', dark: '#7a5c14', light: '#f7e0a0', name: 'Yellow', text: '#3a2c00' },
+        wild:   { fill: '#2a1c10', dark: '#120c06', light: '#5c4030', name: 'Wild',   text: '#ffe8c8' },
+      },
+    },
+    'card-theme-jungle': {
+      cat: 'cardTheme', name: 'Jungle', price: 1600, rarity: 'epic',
+      palette: {
+        red:    { fill: '#e23d4a', dark: '#6e1420', light: '#f29aa3', name: 'Red',    text: '#fff' },
+        blue:   { fill: '#2f8f9d', dark: '#0e3d44', light: '#8ec9d1', name: 'Blue',   text: '#fff' },
+        green:  { fill: '#3cbf5a', dark: '#145c28', light: '#9ee6ae', name: 'Green',  text: '#04240e' },
+        yellow: { fill: '#e6c84a', dark: '#6e5c14', light: '#f2e39a', name: 'Yellow', text: '#332800' },
+        wild:   { fill: '#102014', dark: '#060e08', light: '#2a4a30', name: 'Wild',   text: '#d8ffe4' },
+      },
+    },
+    'card-theme-midnight': {
+      cat: 'cardTheme', name: 'Midnight', price: 3500, rarity: 'legendary',
+      palette: {
+        red:    { fill: '#c43b55', dark: '#4a1020', light: '#e29aaa', name: 'Red',    text: '#fff' },
+        blue:   { fill: '#3d5fd4', dark: '#14204a', light: '#9aafed', name: 'Blue',   text: '#fff' },
+        green:  { fill: '#1fa87a', dark: '#0a3a2a', light: '#8fd4bc', name: 'Green',  text: '#04241a' },
+        yellow: { fill: '#d4b44a', dark: '#4a3c10', light: '#ead89a', name: 'Yellow', text: '#2a2204' },
+        wild:   { fill: '#0c1020', dark: '#04060e', light: '#242a44', name: 'Wild',   text: '#e4e8ff' },
+      },
+    },
+    'table-blossom': {
+      cat: 'tableTheme', name: 'Cherry Blossom', price: 800, rarity: 'common',
+      table: { base: ['#2a1424', '#160910', '#0a0408'], grid: '#ffb3d0', ringRgb: '255,143,184', spotRgb: '255,210,230' },
+    },
+    'table-ice': {
+      cat: 'tableTheme', name: 'Ice Rink', price: 1300, rarity: 'epic',
+      table: { base: ['#123040', '#0a1c28', '#040e14'], grid: '#b9e6ff', ringRgb: '160,220,255', spotRgb: '200,240,255' },
+    },
+    'table-dunes': {
+      cat: 'tableTheme', name: 'Dunes', price: 1400, rarity: 'epic',
+      table: { base: ['#3a2410', '#241608', '#100a04'], grid: '#e6c48a', ringRgb: '230,180,90', spotRgb: '255,200,120' },
+    },
+    'table-canopy': {
+      cat: 'tableTheme', name: 'Canopy', price: 2200, rarity: 'legendary',
+      table: { base: ['#0e2414', '#08160c', '#030a06'], grid: '#8fd9a0', ringRgb: '60,190,90', spotRgb: '180,230,120' },
+    },
+    'back-ice': {
+      cat: 'cardBack', name: 'Ice', price: 700, rarity: 'common',
+      back: { top: '#163044', bottom: '#08141e', ring: ['160,220,255', '255,255,255', '120,180,230', '160,220,255'], label: '❄', labelColor: 'rgba(220,245,255,0.95)' },
+    },
+    'back-sun': {
+      cat: 'cardBack', name: 'Sunburst', price: 850, rarity: 'common',
+      back: { top: '#3a2810', bottom: '#1a1006', ring: ['255,196,70', '255,140,60', '255,220,140', '255,160,50'], label: '☀', labelColor: 'rgba(255,230,170,0.95)' },
+    },
+    'back-sakura': {
+      cat: 'cardBack', name: 'Sakura Seal', price: 1300, rarity: 'epic',
+      back: { top: '#3a1830', bottom: '#180810', ring: ['255,160,196', '255,210,226', '255,120,170', '255,180,210'], label: '❀', labelColor: 'rgba(255,220,230,0.95)' },
+    },
+    'back-crown': {
+      cat: 'cardBack', name: 'Crown', price: 3000, rarity: 'legendary',
+      back: { top: '#2a220c', bottom: '#120e04', ring: ['255,210,80', '255,240,180', '200,150,50', '255,210,80'], label: '♛', labelColor: 'rgba(255,230,160,0.95)' },
+    },
+    'avatar-tiger':  { cat: 'avatar', name: 'Tiger',     price: 450,  rarity: 'common',    emoji: '🐯' },
+    'avatar-penguin':{ cat: 'avatar', name: 'Penguin',   price: 450,  rarity: 'common',    emoji: '🐧' },
+    'avatar-lion':   { cat: 'avatar', name: 'Lion',      price: 700,  rarity: 'common',    emoji: '🦁' },
+    'avatar-owl':    { cat: 'avatar', name: 'Owl',       price: 700,  rarity: 'common',    emoji: '🦉' },
+    'avatar-phoenix':{ cat: 'avatar', name: 'Phoenix',   price: 1600, rarity: 'epic',      emoji: '🔥' },
+    'avatar-astro':  { cat: 'avatar', name: 'Astronaut', price: 1800, rarity: 'epic',      emoji: '🧑‍🚀' },
+    'avatar-demon':  { cat: 'avatar', name: 'Demon',     price: 2200, rarity: 'legendary', emoji: '😈' },
+    'avatar-gem':    { cat: 'avatar', name: 'Diamond',   price: 4000, rarity: 'legendary', emoji: '💎' },
+
+    // Signature pieces — the shelf should have something worth saving for.
+    'card-theme-prism': {
+      cat: 'cardTheme', name: 'Prism Glass', price: 6000, rarity: 'legendary',
+      palette: {
+        red:    { fill: '#ff2d55', dark: '#6e1028', light: '#ff8aa3', name: 'Red',    text: '#fff' },
+        blue:   { fill: '#2f6bff', dark: '#10245c', light: '#8aafff', name: 'Blue',   text: '#fff' },
+        green:  { fill: '#00e08a', dark: '#065c38', light: '#7dffc8', name: 'Green',  text: '#043322' },
+        yellow: { fill: '#ffd000', dark: '#6e5800', light: '#ffe57a', name: 'Yellow', text: '#3a3000' },
+        wild:   { fill: '#14081f', dark: '#07030e', light: '#3a1866', name: 'Wild',   text: '#fff' },
+      },
+    },
+    'table-obsidian-gold': {
+      cat: 'tableTheme', name: 'Black & Gold', price: 5500, rarity: 'legendary',
+      table: { base: ['#241c0c', '#100c04', '#050402'], grid: '#e6c36a', ringRgb: '230,195,106', spotRgb: '255,214,120' },
+    },
+    'back-obsidian': {
+      cat: 'cardBack', name: 'Black Diamond', price: 4800, rarity: 'legendary',
+      back: { top: '#1a1c24', bottom: '#07080c', ring: ['230,195,106', '255,255,255', '120,130,150', '230,195,106'], label: '◆', labelColor: 'rgba(255,230,170,0.95)' },
+    },
+    'victory-aurora':  { cat: 'victory', name: 'Aurora',    price: 2800, rarity: 'epic',      fx: 'aurora',    emoji: '🌌' },
+    'victory-meteor':  { cat: 'victory', name: 'Meteor',    price: 3200, rarity: 'epic',      fx: 'meteor',    emoji: '☄️' },
+    'victory-nova':    { cat: 'victory', name: 'Supernova', price: 8000, rarity: 'legendary', fx: 'supernova', emoji: '💥' },
   };
 
   // ── Helpers ─────────────────────────────────────────────────────────────────

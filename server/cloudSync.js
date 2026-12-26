@@ -153,6 +153,7 @@ function mergeLocalInto(fromUid, toUid) {
     to.xp = lv.xp;
     to.inventory = [...new Set([...(to.inventory || []), ...(from.inventory || [])])];
     to.unlockedLevels = [...new Set([...(to.unlockedLevels || []), ...(from.unlockedLevels || [])])];
+    to.podiumWeeks = [...new Set([...(to.podiumWeeks || []), ...(from.podiumWeeks || [])])];
     // The account keeps its own equipped set and challenge buckets (merging
     // half-done challenges would double-pay rewards). Streak: adopt the
     // device's only when the account has none at all.

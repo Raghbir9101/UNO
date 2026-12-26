@@ -22,6 +22,11 @@ module.exports = {
     weeklyChallenge: 200,
   },
 
+  // Closed-week prize for the weekly leaderboard. Each of the top places
+  // is paid this once, when that week ends — not again while they sit there.
+  WEEKLY_PODIUM_COINS: 20000,
+  WEEKLY_PODIUM_PLACES: 3,
+
   // Play-for-Places podium bonus by finishing rank (index 0 = 1st). 1st place
   // ALSO receives the normal win reward on top of this.
   PLACEMENT: {

@@ -92,8 +92,8 @@
       desc: 'How many seconds each player has to make their move. After that, the game plays for them.',
     },
     unoGraceMs: {
-      type: 'int', default: 500, min: 100, max: 1000, step: 100, unit: 'ms', group: 'match', icon: '🔔', label: 'UNO Grace Time',
-      desc: 'How long a player has to call UNO before anyone can catch them and give a penalty. Lower = stricter.',
+      type: 'int', default: 500, min: 0, max: 1000, step: 100, unit: 'ms', group: 'match', icon: '🔔', label: 'UNO Grace Time',
+      desc: 'How long a player has to call UNO before anyone can catch them and give a penalty. 0 = anyone can catch immediately. Lower = stricter.',
     },
     maxPlayers: {
       type: 'int', default: 20, min: 2, max: 20, step: 1, group: 'match', icon: '👥', label: 'Max Players',

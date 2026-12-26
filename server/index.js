@@ -106,6 +106,7 @@ app.use('/api/analytics', analyticsApiRoutes);
 app.use('/api/bug-report', bugReportRoutes);
 app.use('/api/progress', require('./routes/progress'));
 app.use('/api/payments', require('./routes/payments'));
+app.use('/api/friends', require('./routes/friends'));
 
 // ── Password reset pages ──
 app.get('/forgot-password', (req, res) => {
@@ -213,6 +214,9 @@ app.use(ogImage);
 // ── Leaderboard (server-rendered, SEO-indexable) ──
 app.get('/leaderboard', (req, res) => {
   const base = res.locals.baseUrl;
+  try { rewardsEngine.settleWeeklyPodiums(); } catch (err) {
+    console.error('[podium] settle failed:', err.message);
+  }
   res.render('leaderboard', {
     title: 'UNO Leaderboard — Top Players This Week & All Time | Play UNO Free',
     description: 'The best UNO players on Play UNO Free, ranked by wins. See the weekly and all-time leaderboards — then jump into a free game and climb the ranks.',
@@ -918,6 +922,9 @@ const VOICE_TOKEN_COOLDOWN_MS = 3000;
 const CHAT_MAX_LEN = 200;
 const CHAT_COOLDOWN_MS = 800;
 const CHAT_HISTORY = 40;
+// shortcut: global chat history is memory-only and clears on restart, move it into the stats file if players need it after a deploy.
+const GLOBAL_CHAT = [];
+const GLOBAL_CHAT_HISTORY = 80;
 const PROFANITY = [
   /\bf+u+c+k+\w*\b/gi, /\bs+h+i+t+\w*\b/gi, /\bb+i+t+c+h+\w*\b/gi,
   /\ba+s+s+h+o+l+e+\w*\b/gi, /\bc+u+n+t+\w*\b/gi, /\bd+i+c+k+h+e+a+d+\w*\b/gi,
@@ -944,6 +951,7 @@ io.on('connection', (socket) => {
   let lastEmoteAt = 0;
   let lastVoiceTokenAt = 0;
   let lastChatAt = 0;
+  let lastGlobalChatAt = 0;
 
   // ── Ping Measurement ──
   socket.on('ping_measure', () => {
@@ -1758,6 +1766,25 @@ io.on('connection', (socket) => {
     callback({ messages: (room && room.chatLog) || [] });
   });
 
+  // ── Global chat (lobby / site-wide; not the table's room chat) ──
+  socket.on('send_global_chat', ({ text, nickname }) => {
+    const now = Date.now();
+    if (now - lastGlobalChatAt < CHAT_COOLDOWN_MS) return;
+    let clean = sanitizeChat(text).replace(/https?:\/\/\S+|www\.\S+/gi, '');
+    clean = clean.trim();
+    if (!clean) return;
+    lastGlobalChatAt = now;
+    const name = String(nickname || 'Player').replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, 16) || 'Player';
+    const msg = { from: socket.id, nickname: name, text: clean, ts: now };
+    GLOBAL_CHAT.push(msg);
+    if (GLOBAL_CHAT.length > GLOBAL_CHAT_HISTORY) GLOBAL_CHAT.splice(0, GLOBAL_CHAT.length - GLOBAL_CHAT_HISTORY);
+    io.emit('global_chat', msg);
+  });
+
+  socket.on('global_chat_history', (callback) => {
+    if (typeof callback === 'function') callback({ messages: GLOBAL_CHAT });
+  });
+
   // ── Restart Game ──
   socket.on('restart_game', ({ roomCode }) => {
     const room = roomManager.getRoom(roomCode);
@@ -1877,10 +1904,13 @@ function saveStateSoon() {
   }, 2000); // 2-second debounce
 }
 
+let podiumTimer = null;
+
 // Graceful shutdown: save state before exit
 function gracefulShutdown(signal) {
   console.log(`\n[${signal}] Shutting down gracefully...`);
   clearInterval(saveInterval);
+  if (podiumTimer) clearInterval(podiumTimer);
   statePersistence.saveState(roomManager.rooms);
   statsStore.saveNow();
   progressStore.saveNow();
@@ -1914,4 +1944,12 @@ connectDB().then((connected) => {
 
 server.listen(PORT, () => {
   console.log(`🃏 UNO server running on http://localhost:${PORT}`);
+  try { rewardsEngine.settleWeeklyPodiums(); } catch (err) {
+    console.error('[podium] settle failed:', err.message);
+  }
+  podiumTimer = setInterval(() => {
+    try { rewardsEngine.settleWeeklyPodiums(); } catch (err) {
+      console.error('[podium] settle failed:', err.message);
+    }
+  }, 15 * 60 * 1000);
 });

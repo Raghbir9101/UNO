@@ -279,7 +279,8 @@
 
         const label = document.createElement('div');
         label.className = 'rule-label';
-        label.innerHTML = `<span class="rule-name">${def.icon} ${def.label}</span>`;
+        const ruleMark = def.icon === '🔄' ? ico('ico-swap') : def.icon;
+        label.innerHTML = `<span class="rule-name">${ruleMark} ${def.label}</span>`;
         const info = document.createElement('button');
         info.type = 'button';
         info.className = 'rule-info-btn';
@@ -864,7 +865,7 @@
       $btnCopyLink.textContent = '✓ Link Copied!';
       $btnCopyLink.classList.add('copied');
       setTimeout(() => {
-        $btnCopyLink.innerHTML = '🔗 Copy Invite Link';
+        $btnCopyLink.innerHTML = `${ico('ico-scroll')} Copy Invite Link`;
         $btnCopyLink.classList.remove('copied');
       }, 2500);
     }).catch(() => {
@@ -2269,6 +2270,7 @@
   // friend code that arrived (via ?ref=) while the player was still a guest.
   function onSignedInChange() {
     refreshProgress();
+    refreshFriends();
     const ref = localStorage.getItem('uno_pending_ref');
     if (authUser && ref) {
       localStorage.removeItem('uno_pending_ref');
@@ -2512,7 +2514,7 @@
           </div>
           <div class="challenge-bar"><div class="challenge-fill" style="width:${pct}%"></div></div>
           <div class="challenge-rewards">
-            <span class="reward-pill reward-pill--coins">🪙 ${ch.coins}</span>
+            <span class="reward-pill reward-pill--coins">${shopCoin()} ${ch.coins}</span>
             <span class="reward-pill reward-pill--xp">+${ch.xp} XP</span>
           </div>
         </div>`;
@@ -2546,7 +2548,7 @@
       const claimed = login.canClaim ? day.day < nextSlot : day.day <= login.calendarDay;
       const isNext = login.canClaim && day.day === nextSlot;
       cell.className = 'cal-day' + (claimed ? ' cal-day--claimed' : '') + (isNext ? ' cal-day--next' : '');
-      cell.innerHTML = `<span class="cal-num">Day ${day.day}</span><span class="cal-reward">🪙${day.coins}${day.xp ? `<br>+${day.xp}XP` : ''}</span>${claimed ? '<span class="cal-check">✓</span>' : ''}`;
+      cell.innerHTML = `<span class="cal-num">Day ${day.day}</span><span class="cal-reward">${shopCoin()} ${day.coins}${day.xp ? `<br>+${day.xp}XP` : ''}</span>${claimed ? '<span class="cal-check">✓</span>' : ''}`;
       $cal.appendChild(cell);
     }
     $btnClaimDaily.disabled = !login.canClaim;
@@ -2618,11 +2620,10 @@
   let _shopCat = 'cardTheme';
 
   function openShop(cat) {
-    if (!isSignedIn()) return openSignInGate(guestGatePitch('The store and cosmetics'));
     if (cat) _shopCat = cat;
     $shopModal.style.display = 'flex';
     showStoreSection('cosmetics');
-    refreshProgress();
+    if (isSignedIn()) refreshProgress();
   }
   document.getElementById('btn-open-shop').addEventListener('click', () => openShop());
 
@@ -2630,19 +2631,78 @@
     $shopModal.style.display = 'none';
   });
 
+  function shopSvg(body, size) {
+    return `<svg class="shop-svg" viewBox="0 0 ${size || 64} ${size || 64}" aria-hidden="true">${body}</svg>`;
+  }
+  function ico(id) {
+    return `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#${id}"/></svg>`;
+  }
+  function shopCoin() {
+    return ico('ico-coin');
+  }
+  const SHOP_TAB_ICON = {
+    cardTheme: shopSvg('<rect x="3" y="5" width="11" height="15" rx="2" fill="#ff3b5c" transform="rotate(-12 8 12)"/><rect x="10" y="4" width="11" height="15" rx="2" fill="#3d9dff" stroke="#0c1020" stroke-width="1"/>', 24),
+    tableTheme: shopSvg('<ellipse cx="12" cy="13" rx="9" ry="6" fill="#145c38"/><ellipse cx="12" cy="13" rx="6" ry="3.4" fill="none" stroke="#7dffc4" stroke-width="1.4"/>', 24),
+    cardBack: shopSvg('<rect x="6" y="3" width="12" height="18" rx="2" fill="#1a2238" stroke="#ffd23f" stroke-width="1.4"/><path d="M12 7.5l2.2 3.2L12 16.2 9.8 10.7z" fill="#ffd23f"/>', 24),
+    avatar: shopSvg('<circle cx="12" cy="9" r="4" fill="#ffd23f"/><path d="M5 19c1.2-3.4 3.6-5 7-5s5.8 1.6 7 5" fill="#3d9dff"/>', 24),
+    victory: shopSvg('<path d="M12 3l1.6 5.2H19l-4.3 3.2 1.6 5.1L12 13.6 7.7 16.5l1.6-5.1L5 8.2h5.4z" fill="#ffd23f"/>', 24),
+  };
+  const AVATAR_ART = {
+    'avatar-dragon':  '<path d="M14 40c2-16 8-22 18-22s16 6 18 22c-6 4-12 6-18 6s-12-2-18-6z" fill="#ff4d6a"/><path d="M16 28l-8-10 10 6M48 28l8-10-10 6" fill="#ffd23f"/><circle cx="26" cy="36" r="2" fill="#1a0a10"/><circle cx="38" cy="36" r="2" fill="#1a0a10"/>',
+    'avatar-ninja':   '<path d="M12 30h40v10H12z" fill="#1a1c24"/><circle cx="24" cy="34" r="3" fill="#7ce4ff"/><circle cx="40" cy="34" r="3" fill="#7ce4ff"/><path d="M22 22h20l-4 8H26z" fill="#2a2e3a"/>',
+    'avatar-wizard':  '<path d="M32 8l14 28H18z" fill="#5b4dff"/><rect x="18" y="36" width="28" height="6" rx="2" fill="#ffd23f"/><circle cx="32" cy="22" r="3" fill="#fff"/>',
+    'avatar-hero':    '<path d="M32 10l16 6v12c0 10-7 16-16 20-9-4-16-10-16-20V16z" fill="#3d9dff"/><path d="M32 18l4 8h8l-6 5 2 8-8-5-8 5 2-8-6-5h8z" fill="#ffd23f"/>',
+    'avatar-alien':   '<ellipse cx="32" cy="34" rx="14" ry="16" fill="#3dff8a"/><circle cx="26" cy="32" r="4" fill="#06140c"/><circle cx="38" cy="32" r="4" fill="#06140c"/><path d="M24 14l-4-8M40 14l4-8" stroke="#3dff8a" stroke-width="3"/>',
+    'avatar-shark':   '<path d="M8 36c10-2 18-10 28-10 8 0 14 4 20 8-8 2-16 8-24 8-10 0-18-2-24-6z" fill="#5ec8ff"/><path d="M28 26l6-12 2 12" fill="#8fd8ff"/><circle cx="40" cy="34" r="1.6" fill="#061018"/>',
+    'avatar-pumpkin': '<ellipse cx="32" cy="36" rx="16" ry="14" fill="#ff7a1a"/><path d="M32 22v-8" stroke="#2e8a3a" stroke-width="3" stroke-linecap="round"/><path d="M24 34h6M34 34h6M26 40c4 3 8 3 12 0" stroke="#3a1404" stroke-width="2" stroke-linecap="round"/>',
+    'avatar-rex':     '<path d="M14 40c2-14 10-20 20-18 6 1 12 6 16 4-2 8-4 12-10 16-8 4-18 2-26-2z" fill="#6adf4a"/><path d="M36 28l10-8v10" fill="#6adf4a"/><circle cx="28" cy="32" r="2" fill="#102008"/>',
+    'avatar-robot':   '<rect x="16" y="18" width="32" height="26" rx="6" fill="#8aa0b8"/><rect x="22" y="24" width="8" height="6" rx="1" fill="#7ce4ff"/><rect x="34" y="24" width="8" height="6" rx="1" fill="#7ce4ff"/><path d="M32 12v6" stroke="#8aa0b8" stroke-width="3"/>',
+    'avatar-cat':     '<circle cx="32" cy="36" r="14" fill="#f2b45a"/><path d="M18 30l4-14 8 8M46 30l-4-14-8 8" fill="#f2b45a"/><circle cx="26" cy="36" r="2" fill="#2a1608"/><circle cx="38" cy="36" r="2" fill="#2a1608"/>',
+    'avatar-fox':     '<path d="M12 26l10 8 10-12 10 12 10-8-8 22H20z" fill="#ff7a3d"/><path d="M24 36h16l-8 8z" fill="#fff"/>',
+    'avatar-panda':   '<circle cx="32" cy="34" r="14" fill="#f4f1ea"/><circle cx="20" cy="24" r="6" fill="#1c1c1c"/><circle cx="44" cy="24" r="6" fill="#1c1c1c"/><circle cx="26" cy="34" r="3" fill="#1c1c1c"/><circle cx="38" cy="34" r="3" fill="#1c1c1c"/>',
+    'avatar-unicorn': '<path d="M18 42c2-12 8-18 14-18s12 6 14 18z" fill="#f4f1ff"/><path d="M30 24l2-14 6 12" fill="#ff7ad9"/><circle cx="26" cy="34" r="2" fill="#2a1840"/><circle cx="36" cy="34" r="2" fill="#2a1840"/>',
+    'avatar-ghost':   '<path d="M16 36c0-12 7-20 16-20s16 8 16 20v12l-6-4-6 4-6-4-6 4-8-4z" fill="#e8f4ff"/><circle cx="26" cy="32" r="2.4" fill="#243044"/><circle cx="38" cy="32" r="2.4" fill="#243044"/>',
+    'avatar-frog':    '<ellipse cx="32" cy="38" rx="16" ry="12" fill="#3dce4a"/><circle cx="22" cy="26" r="7" fill="#3dce4a"/><circle cx="42" cy="26" r="7" fill="#3dce4a"/><circle cx="22" cy="26" r="3" fill="#102408"/><circle cx="42" cy="26" r="3" fill="#102408"/>',
+    'avatar-crown':   '<path d="M12 40h40l-4-18-10 8-6-12-6 12-10-8z" fill="#ffd23f"/><rect x="14" y="42" width="36" height="6" rx="2" fill="#e0a820"/>',
+    'avatar-tiger':   '<circle cx="32" cy="34" r="14" fill="#f2a03a"/><path d="M20 28l6 2M38 28l6 2M24 22l4 4M36 22l-4 4" stroke="#3a220c" stroke-width="2"/><circle cx="26" cy="34" r="2" fill="#1a1008"/><circle cx="38" cy="34" r="2" fill="#1a1008"/>',
+    'avatar-penguin': '<ellipse cx="32" cy="36" rx="14" ry="16" fill="#1c2430"/><ellipse cx="32" cy="40" rx="8" ry="10" fill="#f4f7fb"/><circle cx="26" cy="30" r="2" fill="#f4f7fb"/><circle cx="38" cy="30" r="2" fill="#f4f7fb"/>',
+    'avatar-lion':    '<circle cx="32" cy="34" r="16" fill="#e8a020"/><circle cx="32" cy="36" r="9" fill="#f2c56a"/><circle cx="28" cy="34" r="1.6" fill="#3a2208"/><circle cx="36" cy="34" r="1.6" fill="#3a2208"/>',
+    'avatar-owl':     '<ellipse cx="32" cy="36" rx="14" ry="16" fill="#6b5344"/><circle cx="26" cy="32" r="5" fill="#f4e2b0"/><circle cx="38" cy="32" r="5" fill="#f4e2b0"/><circle cx="26" cy="32" r="2" fill="#1a1008"/><circle cx="38" cy="32" r="2" fill="#1a1008"/>',
+    'avatar-phoenix': '<path d="M32 46c-10-8-16-16-14-26 6 4 10 4 14 0 4 4 8 4 14 0 2 10-4 18-14 26z" fill="#ff5a2a"/><path d="M32 42c-4-6-6-10-4-16 3 3 5 3 8 0 2 6 0 10-4 16z" fill="#ffd23f"/>',
+    'avatar-astro':   '<circle cx="32" cy="30" r="12" fill="#d8e2ee" stroke="#8aa0b8" stroke-width="3"/><rect x="18" y="40" width="28" height="10" rx="4" fill="#e8eef6"/><circle cx="32" cy="30" r="5" fill="#16324a"/>',
+    'avatar-demon':   '<circle cx="32" cy="36" r="12" fill="#c43b55"/><path d="M18 28l-6-10 10 6M46 28l6-10-10 6" fill="#ffd23f"/><circle cx="27" cy="36" r="2" fill="#1a080c"/><circle cx="37" cy="36" r="2" fill="#1a080c"/>',
+    'avatar-gem':     '<path d="M32 10l14 12-14 32L18 22z" fill="#7ad0ff"/><path d="M18 22h28L32 10z" fill="#d8f4ff"/><path d="M32 54L18 22h28z" fill="#3aa0e0" opacity="0.45"/>',
+  };
+  const VICTORY_ART = {
+    confetti: '<rect x="14" y="16" width="6" height="10" rx="1" fill="#ff3b5c" transform="rotate(-20 17 21)"/><rect x="28" y="12" width="6" height="10" rx="1" fill="#ffd23f" transform="rotate(16 31 17)"/><rect x="40" y="22" width="6" height="10" rx="1" fill="#3d9dff" transform="rotate(8 43 27)"/><rect x="22" y="34" width="6" height="10" rx="1" fill="#2ee88a" transform="rotate(-8 25 39)"/><rect x="36" y="36" width="6" height="10" rx="1" fill="#b06bff" transform="rotate(24 39 41)"/>',
+    fireworks: '<circle cx="32" cy="32" r="3" fill="#fff"/><path d="M32 8v10M32 46v10M8 32h10M46 32h10M14 14l7 7M43 43l7 7M50 14l-7 7M14 50l7-7" stroke="#ff5c8a" stroke-width="3" stroke-linecap="round"/>',
+    goldburst: '<circle cx="24" cy="36" r="10" fill="#e0a820"/><circle cx="40" cy="34" r="10" fill="#ffd23f"/><circle cx="32" cy="24" r="10" fill="#ffe38a" stroke="#a67c00" stroke-width="1.5"/>',
+    cardstorm: '<rect x="12" y="16" width="16" height="24" rx="2" fill="#ff3b5c" transform="rotate(-18 20 28)"/><rect x="24" y="14" width="16" height="24" rx="2" fill="#ffd23f"/><rect x="34" y="16" width="16" height="24" rx="2" fill="#3d9dff" transform="rotate(16 42 28)"/>',
+    royale: '<path d="M10 42h44l-6-20-10 10-6-16-6 16-10-10z" fill="#ffd23f"/><rect x="12" y="44" width="40" height="6" rx="2" fill="#e0a820"/><circle cx="16" cy="20" r="2" fill="#fff"/><circle cx="32" cy="12" r="2" fill="#fff"/><circle cx="48" cy="20" r="2" fill="#fff"/>',
+    aurora: '<path d="M8 40c8-16 14-16 22 0s14 16 26 0" stroke="#5fffd0" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M8 48c8-14 14-14 22 0s14 14 26 0" stroke="#8f7bff" stroke-width="4" fill="none" stroke-linecap="round"/>',
+    meteor: '<path d="M10 46L40 16" stroke="#ffd23f" stroke-width="6" stroke-linecap="round"/><path d="M16 50L44 20" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity="0.8"/><path d="M44 10l2 8 8 2-8 2-2 8-2-8-8-2 8-2z" fill="#fff"/>',
+    supernova: '<circle cx="32" cy="32" r="8" fill="#fff"/><path d="M32 6l3 14-3 4-3-4zM32 58l3-14-3-4-3 4zM6 32l14 3 4-3-4-3zM58 32l-14 3-4-3 4-3z" fill="#ff4fa0"/><circle cx="32" cy="32" r="4" fill="#ffe38a"/>',
+  };
+
   function shopPreview(item) {
     if (item.cat === 'cardTheme') {
-      const dots = ['red', 'blue', 'green', 'yellow']
-        .map(c => `<span class="shop-dot" style="background:${item.palette[c].fill}"></span>`).join('');
-      return `<div class="shop-preview shop-preview--dots">${dots}</div>`;
+      const marks = ['7', '+2', '↺', '4'];
+      const cards = ['red', 'yellow', 'green', 'blue'].map((c, i) => {
+        const p = item.palette[c];
+        return `<span class="shop-mini" style="background:${p.fill};color:${p.text}">${marks[i]}</span>`;
+      }).join('');
+      return `<div class="shop-fan">${cards}</div>`;
     }
     if (item.cat === 'tableTheme') {
-      return `<div class="shop-preview shop-preview--table" style="background:radial-gradient(circle at 50% 35%, ${item.table.base[0]}, ${item.table.base[2]});box-shadow:inset 0 0 20px rgba(${item.table.spotRgb},0.45)"></div>`;
+      return `<div class="shop-felt" style="background:radial-gradient(circle at 50% 42%, ${item.table.base[0]}, ${item.table.base[2]})"><span class="shop-felt-ring" style="border-color:rgba(${item.table.ringRgb},0.9);box-shadow:0 0 14px rgba(${item.table.spotRgb},0.55), inset 0 0 12px rgba(${item.table.spotRgb},0.35)"></span></div>`;
     }
     if (item.cat === 'cardBack') {
-      return `<div class="shop-preview shop-preview--back" style="background:linear-gradient(${item.back.top},${item.back.bottom});border-color:rgba(${item.back.ring[0]},0.8)"><span style="color:${item.back.labelColor}">${item.back.label}</span></div>`;
+      return `<div class="shop-back" style="background:linear-gradient(165deg,${item.back.top},${item.back.bottom})">${shopSvg('<rect x="18" y="10" width="28" height="44" rx="4" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="2"/><path d="M32 18l8 10-8 22-8-22z" fill="rgba(255,255,255,0.85)"/>')}</div>`;
     }
-    return `<div class="shop-preview shop-preview--emoji">${item.emoji || '🎁'}</div>`;
+    if (item.cat === 'victory') {
+      return `<div class="shop-art">${shopSvg(VICTORY_ART[item.fx] || VICTORY_ART.confetti)}</div>`;
+    }
+    return `<div class="shop-art">${shopSvg(AVATAR_ART[item.id] || AVATAR_ART['avatar-hero'])}</div>`;
   }
 
   function renderShopModal() {
@@ -2657,7 +2717,7 @@
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'shop-tab' + (cat === _shopCat ? ' shop-tab--active' : '');
-      b.textContent = `${def.icon} ${def.label}`;
+      b.innerHTML = `${SHOP_TAB_ICON[cat] || ''} ${def.label}`;
       b.addEventListener('click', () => { _shopCat = cat; renderShopModal(); });
       $shopTabs.appendChild(b);
     }
@@ -2674,29 +2734,35 @@
       const price = itemPrice(item);
 
       const card = document.createElement('div');
-      card.className = 'shop-item' + (equipped ? ' shop-item--equipped' : '') + (deal ? ' shop-item--deal' : '');
+      card.className = 'shop-item shop-item--' + (item.rarity || 'common')
+        + (equipped ? ' shop-item--equipped' : '')
+        + (deal ? ' shop-item--deal' : '');
       card.innerHTML = `
-        ${deal ? `<span class="shop-deal-badge">🔥 -${_progress.deal.discountPct}%</span>` : ''}
-        ${shopPreview(item)}
-        <span class="shop-item-name">${item.name}</span>
-        <span class="shop-item-rarity" style="color:${rar.color}">${rar.label}</span>
-        ${item.levelUnlock && !owned ? `<span class="shop-item-unlock">free at Lv ${item.levelUnlock}</span>` : ''}`;
+        <div class="shop-stage shop-stage--${item.rarity || 'common'}">
+          ${deal ? `<span class="shop-deal-badge">-${_progress.deal.discountPct}%</span>` : ''}
+          <span class="shop-rarity" style="color:${rar.color}">${rar.label}</span>
+          ${shopPreview(item)}
+        </div>
+        <div class="shop-meta">
+          <span class="shop-item-name">${escapeHtml(item.name)}</span>
+          ${item.levelUnlock && !owned ? `<span class="shop-item-unlock">Free at level ${item.levelUnlock}</span>` : ''}
+        </div>`;
 
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'btn shop-item-btn';
       if (equipped) {
-        btn.textContent = '✓ Equipped';
+        btn.innerHTML = shopSvg('<path d="M5 12.5l4.2 4.2L19 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>', 24) + ' Equipped';
         btn.classList.add('shop-item-btn--equipped');
         btn.disabled = !!item.default;
         // Tapping an equipped (non-default) item takes it off → back to default
         if (!item.default) btn.addEventListener('click', () => equipCosmetic(_shopCat, null));
       } else if (owned) {
         btn.textContent = 'Equip';
-        btn.classList.add('btn-primary');
+        btn.classList.add('shop-item-btn--equip');
         btn.addEventListener('click', () => equipCosmetic(_shopCat, item.id));
       } else {
-        btn.innerHTML = deal ? `<s>${item.price}</s>🪙 ${price}` : `🪙 ${price}`;
+        btn.innerHTML = deal ? `<s>${item.price}</s>${shopCoin()} ${price}` : `${shopCoin()} ${price}`;
         btn.classList.add('shop-item-btn--buy');
         if (coins < price) btn.classList.add('shop-item-btn--poor');
         btn.addEventListener('click', () => buyCosmetic(item));
@@ -2812,7 +2878,7 @@
     const cur = (_progress && _progress.currency) || 'INR';
     grid.innerHTML = '';
     if (!_econMeta.payments.enabled) {
-      grid.innerHTML = '<p class="wallet-empty">💳 Real-money top-ups aren’t enabled on this server yet — earn coins free in the 🎁 Rewards panel!</p>';
+      grid.innerHTML = '<p class="wallet-empty">Real-money top-ups aren’t enabled on this server yet — earn coins free in the Rewards panel.</p>';
       return;
     }
     for (const p of packs) {
@@ -2821,7 +2887,7 @@
       card.className = 'coinpack';
       card.innerHTML = `
         ${p.badge ? `<span class="coinpack-badge">${p.badge}</span>` : ''}
-        <span class="coinpack-emoji">🪙</span>
+        <span class="coinpack-emoji">${shopCoin()}</span>
         <span class="coinpack-coins">${total.toLocaleString()}<small>${p.bonus ? `+${p.bonus} bonus` : '&nbsp;'}</small></span>
         <span class="coinpack-name">${p.name}</span>`;
       const btn = document.createElement('button');
@@ -2842,10 +2908,10 @@
     if (vip.active) {
       status.className = 'vip-status vip-status--active';
       const days = Math.max(0, Math.ceil((vip.expiresAt - Date.now()) / 86400000));
-      status.textContent = `👑 VIP active — ${days} day${days === 1 ? '' : 's'} left · 2× coins · ad-free`;
+      status.innerHTML = `${ico('ico-crown')} VIP active — ${days} day${days === 1 ? '' : 's'} left · 2× coins · ad-free`;
     } else {
       status.className = 'vip-status';
-      status.textContent = '👑 Go VIP — remove ads, earn 2× coins, unlock VIP season tiers.';
+      status.innerHTML = `${ico('ico-crown')} Go VIP — remove ads, earn 2× coins, unlock VIP season tiers.`;
     }
     grid.innerHTML = '';
     if (!_econMeta.payments.enabled) {
@@ -2878,7 +2944,7 @@
     const pct = Math.min(100, Math.round((s.xp / maxXp) * 100));
     const ends = s.endsAt ? new Date(s.endsAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '';
     head.innerHTML = `
-      <div class="season-head-title">🏆 ${s.name}</div>
+      <div class="season-head-title">${ico('ico-trophy')} ${esc(s.name)}</div>
       <div class="season-head-meta"><span>Tier ${s.currentTier} / ${s.tiers.length}</span><span>${s.xp} season XP</span></div>
       <div class="season-bar"><div class="season-bar-fill" style="width:${pct}%"></div></div>
       ${ends ? `<div class="season-head-meta" style="margin-top:8px"><span>${s.vip ? '👑 VIP active' : 'Play games to earn season XP'}</span><span>Ends ${ends}</span></div>` : ''}`;
@@ -2889,14 +2955,14 @@
       row.innerHTML = `
         <div class="season-tier-num">${t.tier}</div>
         <div class="season-tier-body">
-          <div class="season-tier-reward">🪙 ${t.coins}${t.cosmetic ? ' + cosmetic' : ''}</div>
+          <div class="season-tier-reward">${shopCoin()} ${t.coins}${t.cosmetic ? ' + cosmetic' : ''}</div>
           <div class="season-tier-xp">${t.xp} XP${t.vipOnly ? ' · <span class="season-tier-vip">VIP only</span>' : ''}</div>
         </div>`;
       const btn = document.createElement('button');
       btn.className = 'btn';
       if (t.claimed) { btn.textContent = '✓'; btn.disabled = true; btn.classList.add('btn-outline'); }
       else if (t.claimable) { btn.textContent = 'Claim'; btn.classList.add('btn-primary'); btn.addEventListener('click', () => claimSeasonTier(t.tier)); }
-      else { btn.textContent = (t.vipOnly && !s.vip) ? '👑' : '🔒'; btn.disabled = true; btn.classList.add('btn-outline'); }
+      else { btn.innerHTML = (t.vipOnly && !s.vip) ? ico('ico-crown') : ico('ico-lock'); btn.disabled = true; btn.classList.add('btn-outline'); }
       row.appendChild(btn);
       track.appendChild(row);
     }
@@ -3010,19 +3076,20 @@
   }
 
   const REASON_META = {
-    game: { icon: '🎮', label: 'Game reward' },
-    daily_login: { icon: '📅', label: 'Daily login' },
-    ad: { icon: '📺', label: 'Watched an ad' },
-    spin: { icon: '🎡', label: 'Wheel spin' },
-    gift_in: { icon: '🎁', label: 'Gift received' },
-    gift_out: { icon: '🎁', label: 'Gift sent' },
-    referral: { icon: '🤝', label: 'Referral bonus' },
-    shop_buy: { icon: '🛍️', label: 'Cosmetic purchase' },
-    purchase: { icon: '💳', label: 'Coin pack' },
-    level_unlock: { icon: '⬆️', label: 'Level up' },
-    welcome: { icon: '🎉', label: 'Welcome bonus' },
-    season: { icon: '🏆', label: 'Season tier' },
-    admin: { icon: '🔧', label: 'Adjustment' },
+    game: { icon: 'ico-cards', label: 'Game reward' },
+    daily_login: { icon: 'ico-calendar', label: 'Daily login' },
+    ad: { icon: 'ico-ad', label: 'Watched an ad' },
+    spin: { icon: 'ico-wheel', label: 'Wheel spin' },
+    gift_in: { icon: 'ico-gift', label: 'Gift received' },
+    gift_out: { icon: 'ico-gift', label: 'Gift sent' },
+    referral: { icon: 'ico-friends', label: 'Referral bonus' },
+    shop_buy: { icon: 'ico-bag', label: 'Cosmetic purchase' },
+    purchase: { icon: 'ico-coin', label: 'Coin pack' },
+    level_unlock: { icon: 'ico-spark', label: 'Level up' },
+    welcome: { icon: 'ico-gift', label: 'Welcome bonus' },
+    season: { icon: 'ico-trophy', label: 'Season tier' },
+    weekly_podium: { icon: 'ico-trophy', label: 'Weekly top 3' },
+    admin: { icon: 'ico-scroll', label: 'Adjustment' },
   };
   function timeAgo(ts) {
     const s = Math.max(1, Math.floor((Date.now() - ts) / 1000));
@@ -3042,11 +3109,11 @@
     if (!entries.length) { list.innerHTML = '<p class="wallet-empty">No transactions yet — play a game to earn coins!</p>'; return; }
     list.innerHTML = '';
     for (const e of entries) {
-      const meta = REASON_META[e.r] || { icon: '•', label: e.r };
+      const meta = REASON_META[e.r] || { icon: 'ico-coin', label: e.r };
       const row = document.createElement('div');
       row.className = 'wallet-row';
       row.innerHTML = `
-        <span class="wallet-row-icon">${meta.icon}</span>
+        <span class="wallet-row-icon">${ico(meta.icon)}</span>
         <span class="wallet-row-label">${meta.label}<br><span class="wallet-row-when">${e.t ? timeAgo(e.t) : ''}</span></span>
         <span class="wallet-row-delta wallet-row-delta--${e.d >= 0 ? 'pos' : 'neg'}">${e.d >= 0 ? '+' : ''}${e.d}</span>`;
       list.appendChild(row);
@@ -3238,7 +3305,7 @@
     document.getElementById('refer-stats').innerHTML = `
       <div class="refer-stat"><div class="refer-stat-num">${ref.referredCount}</div><div class="refer-stat-label">Invited</div></div>
       <div class="refer-stat"><div class="refer-stat-num">${ref.rewardedCount}</div><div class="refer-stat-label">Rewarded</div></div>
-      <div class="refer-stat"><div class="refer-stat-num">🪙${ref.rewardedCount * ref.referrerBonus}</div><div class="refer-stat-label">Earned</div></div>`;
+      <div class="refer-stat"><div class="refer-stat-num">${shopCoin()} ${ref.rewardedCount * ref.referrerBonus}</div><div class="refer-stat-label">Earned</div></div>`;
     const redeem = document.querySelector('.refer-redeem');
     if (redeem) redeem.style.display = ref.referredBy ? 'none' : '';
     $referModal.style.display = 'flex';
@@ -3349,7 +3416,7 @@
     const pct = Math.min(100, Math.round((view.xp / view.xpToNext) * 100));
     const next = view.nextUnlock;
     const nextHtml = next
-      ? `<div class="pc-next">Next unlock · Lv ${next.level}: <b>${esc(next.label)}</b>${next.coins ? ` + 🪙${fmt(next.coins)}` : ''}</div>`
+      ? `<div class="pc-next">Next unlock · Lv ${next.level}: <b>${esc(next.label)}</b>${next.coins ? ` + ${shopCoin()} ${fmt(next.coins)}` : ''}</div>`
       : '';
     const $pc = document.getElementById('player-card');
     if (signed) {
@@ -3360,22 +3427,22 @@
         <div class="pc-top">
           <div class="pc-avatar" style="--pct:${pct}%">${face}<b class="pc-lv">${p.level}</b></div>
           <div class="pc-id"><span class="pc-name">${esc(authUser.username)}</span><span class="pc-rank">Level ${p.level}${streak}</span></div>
-          <button class="pc-coins" type="button" data-act="shop" aria-label="Open store">🪙 ${fmt(p.coins)}</button>
+          <button class="pc-coins" type="button" data-act="shop" aria-label="Open store">${shopCoin()} ${fmt(p.coins)}</button>
         </div>
         <div class="pc-xp"><div class="pc-xp-fill" style="width:${pct}%"></div></div>
         ${nextHtml}`;
     } else {
       $pc.innerHTML = `
         <div class="pc-top">
-          <div class="pc-avatar pc-avatar--guest">👤</div>
+          <div class="pc-avatar pc-avatar--guest">${ico('ico-user')}</div>
           <div class="pc-id"><span class="pc-name">Guest</span><span class="pc-rank">Your progress isn't saved</span></div>
         </div>
-        ${g.coins > 0 ? `<div class="pc-unclaimed">🪙 <b>${fmt(g.coins)}</b> unclaimed coins from your matches</div>` : ''}
-        <button class="btn rail-btn rail-btn--gold" type="button" data-act="signup">🎁 Sign up free · +${fmt(g.welcomeBonus)} coins</button>
+        ${g.coins > 0 ? `<div class="pc-unclaimed">${shopCoin()} <b>${fmt(g.coins)}</b> unclaimed coins from your matches</div>` : ''}
+        <button class="btn rail-btn rail-btn--gold" type="button" data-act="signup">${ico('ico-gift')} Sign up free · +${fmt(g.welcomeBonus)} coins</button>
         <ul class="pc-perks">
-          <li>📅 Daily login rewards — up to 🪙300 a day</li>
-          <li>🎡 A free spin every day — 🪙1,000 jackpot</li>
-          <li>🛍️ ${Object.keys(Cosmetics.ITEMS).length}+ card themes, tables, avatars &amp; victory effects</li>
+          <li>${ico('ico-calendar')} Daily login rewards — up to ${shopCoin()} 300 a day</li>
+          <li>${ico('ico-wheel')} A free spin every day — ${shopCoin()} 1,000 jackpot</li>
+          <li>${ico('ico-bag')} ${Object.keys(Cosmetics.ITEMS).length}+ card themes, tables, avatars &amp; victory effects</li>
         </ul>`;
     }
 
@@ -3393,9 +3460,9 @@
       $daily.innerHTML = `
         <div class="rail-head">Daily Reward <span class="rail-tag ${L.canClaim ? 'rail-tag--ready' : ''}">Day ${slot} / ${len}</span></div>
         <div class="rail-daily-row">
-          <span class="rail-art">${L.canClaim ? '🎁' : '📦'}</span>
+          <span class="rail-art">${ico('ico-gift')}</span>
           <div>
-            <div class="rail-big">🪙 ${fmt(reward.coins)}${reward.xp ? ` <small>+${reward.xp} XP</small>` : ''}</div>
+            <div class="rail-big">${shopCoin()} ${fmt(reward.coins)}${reward.xp ? ` <small>+${reward.xp} XP</small>` : ''}</div>
             <div class="rail-sub">${L.canClaim ? 'Your chest is ready — claim it!' : `Back tomorrow · <span data-ends="${p.deal.endsAt}">${countdown(p.deal.endsAt)}</span>`}</div>
           </div>
         </div>
@@ -3404,12 +3471,12 @@
     } else {
       $daily.className = 'rail-card rail-daily rail-locked';
       $daily.innerHTML = `
-        <span class="rail-lock">🔒</span>
+        <span class="rail-lock">${ico('ico-lock')}</span>
         <div class="rail-head">Daily Reward</div>
         <div class="rail-daily-row">
-          <span class="rail-art">🎁</span>
-          <div><div class="rail-big">🪙 ${fmt(g.firstDailyCoins)} today</div>
-          <div class="rail-sub">Log in 7 days in a row for a 🪙300 chest.</div></div>
+          <span class="rail-art">${ico('ico-gift')}</span>
+          <div><div class="rail-big">${shopCoin()} ${fmt(g.firstDailyCoins)} today</div>
+          <div class="rail-sub">Log in 7 days in a row for a ${shopCoin()} 300 chest.</div></div>
         </div>
         <button class="btn rail-btn" type="button" data-act="signup">Sign in to claim</button>`;
     }
@@ -3427,7 +3494,7 @@
       if (!signed) btn = `<button class="btn rail-btn" type="button" data-act="signup">Sign in to grab it</button>`;
       else if (owned) btn = `<button class="btn rail-btn" type="button" disabled>✓ You own this</button>`;
       else if (short > 0) btn = `<button class="btn rail-btn" type="button" data-act="earn">Earn ${fmt(short)} more coins</button>`;
-      else btn = `<button class="btn rail-btn rail-btn--gold" type="button" data-act="buy-deal">Buy for 🪙 ${fmt(deal.price)}</button>`;
+      else btn = `<button class="btn rail-btn rail-btn--gold" type="button" data-act="buy-deal">Buy for ${shopCoin()} ${fmt(deal.price)}</button>`;
       $deal.innerHTML = `
         <div class="rail-head">Today's Deal <span class="rail-tag rail-tag--hot">-${deal.discountPct}%</span></div>
         <div class="deal-row">
@@ -3435,7 +3502,7 @@
           <div>
             <div class="deal-name">${esc(item.name)}</div>
             <div class="deal-rarity" style="color:${rar.color}">${rar.label} · ${Cosmetics.CATEGORIES[item.cat].label}</div>
-            <div class="deal-price"><s>🪙${fmt(deal.original)}</s><b>🪙 ${fmt(deal.price)}</b></div>
+            <div class="deal-price"><s>${shopCoin()} ${fmt(deal.original)}</s><b>${shopCoin()} ${fmt(deal.price)}</b></div>
             <div class="deal-timer">⏱ ends in <span data-ends="${deal.endsAt}">${countdown(deal.endsAt)}</span></div>
           </div>
         </div>
@@ -3453,16 +3520,16 @@
         <div class="rail-head">Lucky Spin ${ready ? '<span class="rail-tag rail-tag--ready">FREE</span>' : ''}</div>
         <div class="spin-row">
           <div class="mini-wheel"></div>
-          <div class="rail-sub">${ready ? 'Your free spin is ready. Jackpot: <b>🪙1,000</b>' : `Free spin used today.${p.spin.adSpinsLeft ? ` ${p.spin.adSpinsLeft} bonus spin${p.spin.adSpinsLeft === 1 ? '' : 's'} left.` : ' Next one tomorrow.'}`}</div>
+          <div class="rail-sub">${ready ? `Your free spin is ready. Jackpot: <b>${shopCoin()} 1,000</b>` : `Free spin used today.${p.spin.adSpinsLeft ? ` ${p.spin.adSpinsLeft} bonus spin${p.spin.adSpinsLeft === 1 ? '' : 's'} left.` : ' Next one tomorrow.'}`}</div>
         </div>
         <button class="btn rail-btn ${ready ? 'rail-btn--gold' : ''}" type="button" data-act="spin">${ready ? 'Spin Now' : 'Open Wheel'}</button>`;
     } else if (!signed) {
       $spin.className = 'rail-card rail-spin rail-locked';
       $spin.innerHTML = `
-        <span class="rail-lock">🔒</span>
+        <span class="rail-lock">${ico('ico-lock')}</span>
         <div class="rail-head">Lucky Spin</div>
         <div class="spin-row"><div class="mini-wheel"></div>
-          <div class="rail-sub">One free spin every day — win up to <b>🪙1,000</b> or a surprise avatar.</div></div>`;
+          <div class="rail-sub">One free spin every day — win up to <b>${shopCoin()} 1,000</b> or a surprise avatar.</div></div>`;
     } else {
       $spin.innerHTML = '';
     }
@@ -3960,12 +4027,13 @@
       ['wild4', '+4'],
     ];
     if (Game.state.settings?.wildDraw8) wildOpts.push(['wild8', '+8']);
-    if (Game.state.settings?.swapHands) wildOpts.push(['swap', '🔄']);
+    if (Game.state.settings?.swapHands) wildOpts.push(['swap', 'swap']);
     wildOpts.forEach(([type, label]) => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'god-give-chip color-wild';
-      btn.textContent = label;
+      if (type === 'swap') btn.innerHTML = ico('ico-swap');
+      else btn.textContent = label;
       btn.addEventListener('click', () => emitGodGive('wild', type));
       $wilds.appendChild(btn);
     });
@@ -4012,22 +4080,22 @@
   });
 
   socket.on('hands_rotated', () => {
-    showToast('🔄 Zero played — all hands rotate!');
+    showToast('Zero played — all hands rotate!');
     Sound.play('swap');
   });
 
   socket.on('hands_swapped', (data) => {
     const involvesMe = data.a === myPlayerId || data.b === myPlayerId;
     showToast(involvesMe
-      ? '🔄 Your hand was swapped!'
-      : `🔄 ${data.aNickname} ⇄ ${data.bNickname} swapped hands!`);
+      ? 'Your hand was swapped!'
+      : `${data.aNickname} and ${data.bNickname} swapped hands!`);
     Sound.play('swap');
   });
 
   // ── Sound Toggle ───────────────────────────────────────────────────────────
   const $btnSound = document.getElementById('btn-sound');
   function refreshSoundBtn() {
-    $btnSound.textContent = Sound.muted ? '🔇' : '🔊';
+    $btnSound.innerHTML = ico(Sound.muted ? 'ico-mute' : 'ico-sound');
     $btnSound.classList.toggle('is-muted', Sound.muted);
     $btnSound.title = Sound.muted ? 'Unmute sounds' : 'Mute sounds';
   }
@@ -4367,6 +4435,124 @@
     });
   }
 
+  // ── PWA install: iPhone Safari cannot hide its bars in a tab. Home Screen
+  // launch uses the standalone metas above and fills the phone. Android/Chrome
+  // can install from the same banner via beforeinstallprompt.
+  (function setupPwaInstall() {
+    const INSTALL_DISMISS_KEY = 'uno-pwa-install-dismissed';
+    const $banner = document.getElementById('pwa-install');
+    const $bannerText = document.getElementById('pwa-install-text');
+    const $btnInstall = document.getElementById('btn-pwa-install');
+    const $btnDismiss = document.getElementById('btn-pwa-dismiss');
+    const $menuInstall = document.getElementById('menu-install-app');
+    const $iosModal = document.getElementById('pwa-ios-modal');
+    const $btnCloseIos = document.getElementById('btn-close-pwa-ios');
+    const $btnIosDone = document.getElementById('btn-pwa-ios-done');
+    let deferredInstall = null;
+
+    function isStandalone() {
+      return window.navigator.standalone === true
+        || document.documentElement.classList.contains('pwa-standalone')
+        || (window.matchMedia && (
+          window.matchMedia('(display-mode: standalone)').matches
+          || window.matchMedia('(display-mode: fullscreen)').matches
+        ));
+    }
+
+    function dismissed() {
+      try { return localStorage.getItem(INSTALL_DISMISS_KEY) === '1'; }
+      catch (_) { return false; }
+    }
+
+    function hideBanner() {
+      if ($banner) $banner.hidden = true;
+      document.documentElement.classList.remove('pwa-install-open');
+    }
+
+    function showBanner(kind) {
+      if (!$banner || isStandalone()) return;
+      if ($bannerText) {
+        $bannerText.textContent = kind === 'ios'
+          ? 'Add to Home Screen, then open UNO Free from there.'
+          : 'Install the app to play without the browser bars.';
+      }
+      if ($btnInstall) $btnInstall.textContent = kind === 'ios' ? 'How' : 'Install';
+      $banner.hidden = false;
+      document.documentElement.classList.add('pwa-install-open');
+      if ($menuInstall) $menuInstall.hidden = false;
+    }
+
+    function openIosHelp() {
+      if ($iosModal) $iosModal.style.display = 'flex';
+    }
+
+    function closeIosHelp() {
+      if ($iosModal) $iosModal.style.display = 'none';
+    }
+
+    async function promptInstall() {
+      if (isStandalone()) return;
+      if (_isIOS) {
+        openIosHelp();
+        return;
+      }
+      if (!deferredInstall) {
+        showToast('Use your browser menu and choose Install app or Add to Home Screen.');
+        return;
+      }
+      deferredInstall.prompt();
+      try { await deferredInstall.userChoice; } catch (_) { /* dismissed */ }
+      deferredInstall = null;
+      hideBanner();
+    }
+
+    if (isStandalone()) {
+      document.documentElement.classList.add('pwa-standalone');
+      hideBanner();
+      if ($menuInstall) $menuInstall.hidden = true;
+      return;
+    }
+
+    if ($menuInstall) $menuInstall.hidden = false;
+
+    window.addEventListener('beforeinstallprompt', (event) => {
+      event.preventDefault();
+      deferredInstall = event;
+      // iPhone/iPad still need Add to Home Screen; Chromium's prompt is not
+      // how those browsers install, even if a desktop emulator fires this.
+      if (_isIOS) {
+        if (!dismissed()) showBanner('ios');
+        return;
+      }
+      if (!dismissed()) showBanner('android');
+      else if ($menuInstall) $menuInstall.hidden = false;
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstall = null;
+      hideBanner();
+      if ($menuInstall) $menuInstall.hidden = true;
+    });
+
+    if ($btnInstall) $btnInstall.addEventListener('click', promptInstall);
+    if ($menuInstall) $menuInstall.addEventListener('click', () => {
+      $appMenu.hidden = true;
+      $btnAppMenu.setAttribute('aria-expanded', 'false');
+      promptInstall();
+    });
+    if ($btnDismiss) $btnDismiss.addEventListener('click', () => {
+      hideBanner();
+      try { localStorage.setItem(INSTALL_DISMISS_KEY, '1'); } catch (_) { /* private mode */ }
+    });
+    if ($btnCloseIos) $btnCloseIos.addEventListener('click', closeIosHelp);
+    if ($btnIosDone) $btnIosDone.addEventListener('click', closeIosHelp);
+    if ($iosModal) $iosModal.addEventListener('click', (event) => {
+      if (event.target === $iosModal) closeIosHelp();
+    });
+
+    if (_isIOS && !dismissed()) showBanner('ios');
+  })();
+
   // ── Quick Emotes (in-game reactions) ───────────────────────────────────────
   // Whitelisted reactions only — keep in sync with EMOTES in server/index.js.
   const EMOTES = [
@@ -4659,4 +4845,281 @@
   }
   if ($btnTryNewUi) $btnTryNewUi.addEventListener('click', () => chooseUiDesign('new'));
   if ($btnKeepOldUi) $btnKeepOldUi.addEventListener('click', () => chooseUiDesign('original'));
+
+  // ── Friends: requests + ranks among people you added ──────────────────────
+  const $friendsModal = document.getElementById('friends-modal');
+  const $friendsBoard = document.getElementById('friends-board');
+  const $friendsRequests = document.getElementById('friends-requests');
+  const $friendsAdd = document.getElementById('friends-add');
+  const $friendsError = document.getElementById('friends-error');
+  const $friendsBadge = document.getElementById('friends-badge');
+  const $menuFriends = document.getElementById('menu-friends');
+  let _friends = { incoming: [], outgoing: [], board: [] };
+  let _friendsTab = 'board';
+  let _knownIncoming = null;
+
+  function setFriendBadge(n) {
+    if ($friendsBadge) {
+      $friendsBadge.hidden = n <= 0;
+      $friendsBadge.textContent = n > 9 ? '9+' : String(n);
+    }
+    const friendsLabel = document.getElementById('menu-friends-label');
+    if (friendsLabel) friendsLabel.textContent = n > 0 ? `Friends (${n})` : 'Friends';
+  }
+
+  function friendRow(name, meta, buttons) {
+    const row = document.createElement('div');
+    row.className = 'friend-row';
+    const label = document.createElement('span');
+    label.className = 'friend-row-name';
+    label.textContent = name;
+    row.appendChild(label);
+    if (meta) {
+      const m = document.createElement('span');
+      m.className = 'friend-row-meta';
+      m.textContent = meta;
+      row.appendChild(m);
+    }
+    buttons.forEach(b => row.appendChild(b));
+    return row;
+  }
+
+  function friendBtn(text, primary, onClick) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn' + (primary ? ' btn-primary' : ' btn-secondary');
+    b.textContent = text;
+    b.addEventListener('click', onClick);
+    return b;
+  }
+
+  function renderFriends() {
+    if (!$friendsBoard) return;
+    const board = _friends.board || [];
+    $friendsBoard.innerHTML = '';
+    if (board.length < 2) {
+      $friendsBoard.innerHTML = '<p class="store-lead">No friends yet. Search a player name and send a request.</p>';
+    } else {
+      board.forEach((p, i) => {
+        const medal = i === 0 ? '🥇 ' : i === 1 ? '🥈 ' : i === 2 ? '🥉 ' : `${i + 1}. `;
+        $friendsBoard.appendChild(friendRow(
+          medal + p.name + (p.me ? ' (you)' : ''),
+          `${p.wins} wins · ${p.weeklyWins} this week`,
+          p.me ? [] : [friendBtn('Remove', false, () => friendAction('remove', p.name))],
+        ));
+      });
+    }
+
+    $friendsRequests.innerHTML = '';
+    const incoming = _friends.incoming || [];
+    const outgoing = _friends.outgoing || [];
+    if (!incoming.length && !outgoing.length) {
+      $friendsRequests.innerHTML = '<p class="store-lead">No pending requests.</p>';
+    }
+    incoming.forEach(name => {
+      $friendsRequests.appendChild(friendRow(name, 'wants to be friends', [
+        friendBtn('Accept', true, () => friendAction('accept', name)),
+        friendBtn('Decline', false, () => friendAction('decline', name)),
+      ]));
+    });
+    outgoing.forEach(name => {
+      $friendsRequests.appendChild(friendRow(name, 'request sent', [
+        friendBtn('Cancel', false, () => friendAction('cancel', name)),
+      ]));
+    });
+  }
+
+  function showFriendsTab(name) {
+    _friendsTab = name;
+    $friendsModal.querySelectorAll('[data-friends]').forEach(b => {
+      b.classList.toggle('store-nav-btn--active', b.dataset.friends === name);
+    });
+    $friendsBoard.hidden = name !== 'board';
+    $friendsRequests.hidden = name !== 'requests';
+    $friendsAdd.hidden = name !== 'add';
+  }
+
+  async function refreshFriends() {
+    if (!isSignedIn()) { setFriendBadge(0); _knownIncoming = null; return; }
+    try {
+      const res = await fetch('/api/friends', { headers: authHeaders() });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) return;
+      const n = (data.incoming || []).length;
+      if (_knownIncoming != null && n > _knownIncoming) showToast('🤝 New friend request');
+      _knownIncoming = n;
+      _friends = data;
+      setFriendBadge(n);
+      if ($friendsModal.style.display === 'flex') renderFriends();
+    } catch { /* stay quiet — the button still opens the panel */ }
+  }
+
+  async function friendAction(action, username) {
+    $friendsError.hidden = true;
+    try {
+      const res = await fetch('/api/friends', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...authHeaders() },
+        body: JSON.stringify({ action, username }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        $friendsError.textContent = data.error || 'Could not do that';
+        $friendsError.hidden = false;
+        return;
+      }
+      if (action === 'request') showToast(`Request sent to ${username}`);
+      if (action === 'accept') showToast(`You and ${username} are friends`);
+      await refreshFriends();
+      renderFriends();
+    } catch {
+      $friendsError.textContent = 'Could not reach the server';
+      $friendsError.hidden = false;
+    }
+  }
+
+  function openFriends() {
+    if (!isSignedIn()) return openSignInGate('Sign in to add friends and see how you rank against them.');
+    $appMenu.hidden = true;
+    $friendsModal.style.display = 'flex';
+    showFriendsTab(_friendsTab);
+    refreshFriends().then(renderFriends);
+  }
+
+  document.getElementById('btn-open-friends').addEventListener('click', openFriends);
+  $menuFriends.addEventListener('click', openFriends);
+  document.getElementById('btn-close-friends').addEventListener('click', () => {
+    $friendsModal.style.display = 'none';
+  });
+  $friendsModal.querySelector('.store-nav').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-friends]');
+    if (b) showFriendsTab(b.dataset.friends);
+  });
+
+  async function searchFriends() {
+    const q = document.getElementById('friends-search').value.trim();
+    const box = document.getElementById('friends-search-results');
+    $friendsError.hidden = true;
+    if (q.length < 2) {
+      $friendsError.textContent = 'Type at least 2 letters';
+      $friendsError.hidden = false;
+      return;
+    }
+    box.innerHTML = '';
+    try {
+      const res = await fetch('/api/friends/search?q=' + encodeURIComponent(q), { headers: authHeaders() });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        $friendsError.textContent = data.error || 'Search failed';
+        $friendsError.hidden = false;
+        return;
+      }
+      if (!data.results.length) {
+        box.innerHTML = '<p class="store-lead">No player with that name.</p>';
+        return;
+      }
+      data.results.forEach(r => {
+        const buttons = [];
+        if (r.state === 'none') buttons.push(friendBtn('Add', true, () => friendAction('request', r.username)));
+        else if (r.state === 'incoming') buttons.push(friendBtn('Accept', true, () => friendAction('accept', r.username)));
+        else buttons.push(friendBtn(r.state === 'friend' ? 'Friends' : 'Sent', false, () => {}));
+        if (r.state === 'friend' || r.state === 'outgoing') buttons[0].disabled = true;
+        box.appendChild(friendRow(r.username, '', buttons));
+      });
+    } catch {
+      $friendsError.textContent = 'Search failed';
+      $friendsError.hidden = false;
+    }
+  }
+  document.getElementById('btn-friends-search').addEventListener('click', searchFriends);
+  document.getElementById('friends-search').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); searchFriends(); }
+  });
+  setInterval(() => {
+    if (isSignedIn() && document.visibilityState === 'visible') refreshFriends();
+  }, 45000);
+
+  // ── Global chat (everyone on the site; room chat stays at the table) ──────
+  const $globalChat = document.getElementById('global-chat');
+  const $globalMessages = document.getElementById('global-chat-messages');
+  const $globalInput = document.getElementById('global-chat-input');
+  const $globalUnread = document.getElementById('global-chat-unread');
+  const $menuGlobal = document.getElementById('menu-global-chat');
+  let _globalReady = false;
+  let _globalPending = [];
+  let _globalUnread = 0;
+
+  function myChatName() {
+    if (authUser && authUser.username) return authUser.username;
+    const nick = document.getElementById('nickname');
+    return (nick && nick.value.trim()) || 'Player';
+  }
+  function setGlobalUnread(n) {
+    _globalUnread = n;
+    if ($globalUnread) {
+      $globalUnread.hidden = n <= 0;
+      $globalUnread.textContent = n > 9 ? '9+' : String(n);
+    }
+    const chatLabel = document.getElementById('menu-global-label');
+    if (chatLabel) chatLabel.textContent = n > 0 ? `Global chat (${n > 9 ? '9+' : n})` : 'Global chat';
+  }
+  function appendGlobal(m) {
+    const empty = $globalMessages.querySelector('.chat-empty');
+    if (empty) empty.remove();
+    const row = document.createElement('div');
+    const mine = m.from && m.from === socket.id;
+    row.className = 'chat-msg' + (mine ? ' chat-msg--me' : '');
+    row.innerHTML = `<span class="chat-msg-name">${escapeHtml(m.nickname)}</span><span class="chat-msg-text">${escapeHtml(m.text)}</span>`;
+    $globalMessages.appendChild(row);
+    $globalMessages.scrollTop = $globalMessages.scrollHeight;
+  }
+  function renderGlobalHistory(messages) {
+    $globalMessages.innerHTML = '';
+    if (!messages.length) {
+      $globalMessages.innerHTML = '<p class="chat-empty">No messages yet — say hi.</p>';
+      return;
+    }
+    messages.forEach(appendGlobal);
+  }
+  function loadGlobalChat() {
+    _globalReady = false;
+    socket.emit('global_chat_history', (res) => {
+      const messages = (res && res.messages) || [];
+      _globalReady = true;
+      renderGlobalHistory(messages);
+      const seen = new Set(messages.map(m => m.ts + '|' + m.text));
+      _globalPending.forEach(m => { if (!seen.has(m.ts + '|' + m.text)) appendGlobal(m); });
+      _globalPending = [];
+    });
+  }
+  function openGlobalChat() {
+    $appMenu.hidden = true;
+    $globalChat.hidden = false;
+    setGlobalUnread(0);
+    if (!_globalReady) loadGlobalChat();
+    setTimeout(() => $globalInput.focus(), 50);
+  }
+  function sendGlobalChat() {
+    const text = ($globalInput.value || '').trim();
+    if (!text) return;
+    socket.emit('send_global_chat', { text, nickname: myChatName() });
+    $globalInput.value = '';
+  }
+  document.getElementById('btn-open-global-chat').addEventListener('click', () => {
+    if ($globalChat.hidden) openGlobalChat(); else $globalChat.hidden = true;
+  });
+  $menuGlobal.addEventListener('click', openGlobalChat);
+  document.getElementById('btn-close-global-chat').addEventListener('click', () => { $globalChat.hidden = true; });
+  document.getElementById('btn-global-chat-send').addEventListener('click', sendGlobalChat);
+  $globalInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); sendGlobalChat(); }
+  });
+  if (socket.connected) loadGlobalChat();
+  socket.on('global_chat', (m) => {
+    if (!_globalReady) { _globalPending.push(m); return; }
+    appendGlobal(m);
+    const mine = m.from && m.from === socket.id;
+    if ($globalChat.hidden && !mine) setGlobalUnread(_globalUnread + 1);
+  });
+  socket.on('connect', loadGlobalChat);
 })();

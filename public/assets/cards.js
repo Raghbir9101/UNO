@@ -22,7 +22,7 @@ const CardTypeDisplay = {
   wild:    () => '★',
   wild4:   () => '+4',
   wild8:   () => '+8',
-  swap:    () => '🔄',
+  swap:    () => '',
 };
 
 function getCardDisplayText(card) {

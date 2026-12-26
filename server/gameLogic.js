@@ -759,10 +759,12 @@ function catchUno(state, catcherId, targetId) {
 
   const elapsed = Date.now() - unoEntry.timestamp;
 
-  // Grace period: give the player a host-configured window (100–1000ms) to
+  // Grace period: give the player a host-configured window (0–1000ms) to
   // press their own UNO button before anyone else is allowed to catch and
-  // fine them. Falls back to 500ms for games predating the setting.
-  const graceMs = (state.settings && state.settings.unoGraceMs) || 500;
+  // fine them. 0 means a catch is allowed immediately. Falls back to 500ms
+  // for games predating the setting. Do not use || here: 0 is a real value.
+  const rawGrace = state.settings && state.settings.unoGraceMs;
+  const graceMs = Number.isFinite(rawGrace) ? rawGrace : 500;
   if (catcherId !== targetId && elapsed < graceMs) {
     return { error: 'Grace period active' };
   }

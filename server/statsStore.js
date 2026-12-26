@@ -7,6 +7,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { rankPodium } = require('./rewards/podium');
 
 const STATS_FILE = path.join(__dirname, '..', 'data', 'player-stats.json');
 
@@ -55,6 +56,21 @@ function currentWeek() {
   return Math.floor(Date.now() / (7 * 24 * 60 * 60 * 1000));
 }
 
+// Keep a finished week so the top 3 can be paid after the bucket rolls.
+function archiveClosedWeek(uid, rec) {
+  if (!rec.weekly || !rec.weekly.wins || rec.weekly.week == null) return;
+  const w = String(rec.weekly.week);
+  if (!data.weekArchive) data.weekArchive = {};
+  if (!data.weekArchive[w]) data.weekArchive[w] = {};
+  const prev = data.weekArchive[w][uid];
+  if (prev && prev.wins >= rec.weekly.wins) return;
+  data.weekArchive[w][uid] = {
+    name: rec.name,
+    wins: rec.weekly.wins,
+    games: rec.weekly.games || 0,
+  };
+}
+
 function getPlayer(uid) {
   if (!data.players[uid]) {
     data.players[uid] = {
@@ -70,10 +86,12 @@ function getPlayer(uid) {
     };
   }
   const rec = data.players[uid];
-  // Roll the weekly bucket over lazily on access
+  // Roll the weekly bucket over lazily on access, keeping the closed week.
   const week = currentWeek();
   if (!rec.weekly || rec.weekly.week !== week) {
+    if (rec.weekly && rec.weekly.week < week) archiveClosedWeek(uid, rec);
     rec.weekly = { week, wins: 0, games: 0 };
+    saveSoon();
   }
   return rec;
 }
@@ -129,6 +147,34 @@ function getLeaderboard(limit = 20) {
   return { allTime, weekly, totalPlayers: all.length };
 }
 
+// Weeks that have already ended, with their top finishers. Does not mark them
+// paid — the rewards engine does that after the coins land.
+function closedPodiums(places = 3) {
+  const now = currentWeek();
+  if (!data.weekArchive) data.weekArchive = {};
+  let dirty = false;
+  for (const [uid, rec] of Object.entries(data.players)) {
+    if (!rec.weekly || rec.weekly.week == null || rec.weekly.week >= now) continue;
+    archiveClosedWeek(uid, rec);
+    rec.weekly = { week: now, wins: 0, games: 0 };
+    dirty = true;
+  }
+  if (!data.paidWeeks) data.paidWeeks = {};
+  const batches = [];
+  for (const [w, bucket] of Object.entries(data.weekArchive)) {
+    if (Number(w) >= now || data.paidWeeks[w]) continue;
+    batches.push({ week: Number(w), winners: rankPodium(bucket, places) });
+  }
+  if (dirty) saveSoon();
+  return batches;
+}
+
+function markWeekPaid(week) {
+  if (!data.paidWeeks) data.paidWeeks = {};
+  data.paidWeeks[String(week)] = Date.now();
+  saveSoon();
+}
+
 // ── Cloud-sync accessors (no side effects, no record creation) ───────────────
 
 function has(uid) {
@@ -158,5 +204,6 @@ function all() {
 module.exports = {
   recordGame, unlockAchievements, getLeaderboard, getPlayer, saveNow,
   has, peek, restore, remove, all, onChange: null,
+  currentWeek, closedPodiums, markWeekPaid,
   ACHIEVEMENTS,
 };

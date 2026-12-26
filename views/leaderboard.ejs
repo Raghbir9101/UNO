@@ -10,26 +10,27 @@
 
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:32px;">
       <section aria-labelledby="weekly-heading">
-        <h2 id="weekly-heading" style="margin-bottom:16px;">⚡ This Week</h2>
+        <h2 id="weekly-heading" style="margin-bottom:8px;">⚡ This Week</h2>
+        <p class="lb-prize-note">The top 3 are written in lights. When the week ends, each of them is paid <b>20,000 coins</b>.</p>
         <% if (board.weekly.length === 0) { %>
           <p style="color:var(--text-muted);">No wins recorded yet this week — the throne is empty. <a href="/play">Claim it</a>.</p>
         <% } else { %>
-          <table style="width:100%;border-collapse:collapse;">
+          <table class="lb-table">
             <thead>
-              <tr style="text-align:left;color:var(--text-muted);font-size:0.85rem;">
-                <th style="padding:8px 12px;">#</th>
-                <th style="padding:8px 12px;">Player</th>
-                <th style="padding:8px 12px;text-align:right;">Wins</th>
-                <th style="padding:8px 12px;text-align:right;">Games</th>
+              <tr>
+                <th>#</th>
+                <th>Player</th>
+                <th class="lb-num">Wins</th>
+                <th class="lb-num">Games</th>
               </tr>
             </thead>
             <tbody>
               <% board.weekly.forEach(function(p, i) { %>
-                <tr style="border-top:1px solid rgba(139,147,168,0.15);">
-                  <td style="padding:10px 12px;"><%= i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i + 1) %></td>
-                  <td style="padding:10px 12px;font-weight:600;"><%= p.name %></td>
-                  <td style="padding:10px 12px;text-align:right;"><%= p.wins %></td>
-                  <td style="padding:10px 12px;text-align:right;color:var(--text-muted);"><%= p.gamesPlayed %></td>
+                <tr class="<%= i < 3 ? 'lb-podium lb-podium--' + (i + 1) : '' %>">
+                  <td><%= i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i + 1) %></td>
+                  <td class="lb-name"><%= p.name %><% if (i < 3) { %><span class="lb-prize">20,000 coins</span><% } %></td>
+                  <td class="lb-num"><%= p.wins %></td>
+                  <td class="lb-num lb-muted"><%= p.gamesPlayed %></td>
                 </tr>
               <% }); %>
             </tbody>
@@ -66,9 +67,65 @@
       </section>
     </div>
 
+    <section class="lb-friends" aria-labelledby="friends-heading">
+      <h2 id="friends-heading">🤝 Friends</h2>
+      <p id="friends-board-status" class="lb-prize-note">Checking your friends…</p>
+      <table id="friends-board-table" class="lb-table" hidden>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Player</th>
+            <th class="lb-num">Wins</th>
+            <th class="lb-num">This week</th>
+          </tr>
+        </thead>
+        <tbody id="friends-board-body"></tbody>
+      </table>
+    </section>
+
     <div style="text-align:center;margin:56px 0 24px;">
       <a href="/play" class="btn btn-hero">Play Now — Climb the Ranks</a>
     </div>
   </div>
 </main>
+<script>
+(function () {
+  var status = document.getElementById('friends-board-status');
+  var table = document.getElementById('friends-board-table');
+  var body = document.getElementById('friends-board-body');
+  var token = null;
+  try { token = localStorage.getItem('uno_token'); } catch (e) {}
+  if (!token) {
+    status.textContent = 'Sign in on the Play page to see how you rank against friends.';
+    return;
+  }
+  fetch('/api/friends/leaderboard', { headers: { Authorization: 'Bearer ' + token } })
+    .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+    .then(function (res) {
+      if (!res.ok) {
+        status.textContent = res.d && res.d.error ? res.d.error : 'Sign in again to see your friends.';
+        return;
+      }
+      var rows = res.d.rows || [];
+      if (rows.length < 2) {
+        status.textContent = 'No friends yet. Open Friends on the Play page and send a request.';
+        return;
+      }
+      status.hidden = true;
+      table.hidden = false;
+      rows.forEach(function (p, i) {
+        var tr = document.createElement('tr');
+        var medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : String(i + 1);
+        tr.innerHTML = '<td>' + medal + '</td><td class="lb-name"></td><td class="lb-num"></td><td class="lb-num lb-muted"></td>';
+        tr.children[1].textContent = p.name + (p.me ? ' (you)' : '');
+        tr.children[2].textContent = p.wins;
+        tr.children[3].textContent = p.weeklyWins;
+        body.appendChild(tr);
+      });
+    })
+    .catch(function () {
+      status.textContent = 'Could not load friends right now.';
+    });
+})();
+</script>
 <%- include('partials/footer') %>

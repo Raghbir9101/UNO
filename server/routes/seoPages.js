@@ -5,6 +5,7 @@
 // ──────────────────────────────────────────────────────────────────────────────
 
 const express = require('express');
+const path = require('path');
 const router = express.Router();
 
 const SITE_NAME = 'Play UNO Free';
@@ -754,21 +755,11 @@ ${pages.map(p => `  <url>
 });
 
 // ── manifest.json ──
+// Served from the static file so the install metadata stays in one place.
 router.get('/manifest.json', (req, res) => {
-  res.json({
-    name: 'Play UNO Free — Multiplayer Card Game',
-    short_name: 'UNO Free',
-    description: 'Play UNO free with up to 20 friends in your browser',
-    start_url: '/play',
-    display: 'standalone',
-    background_color: '#05070d',
-    theme_color: '#05070d',
-    orientation: 'any',
-    icons: [
-      { src: '/images/icon-192.png', sizes: '192x192', type: 'image/png' },
-      { src: '/images/icon-512.png', sizes: '512x512', type: 'image/png' },
-    ],
-  });
+  res.set('Cache-Control', 'no-cache');
+  res.type('application/manifest+json');
+  res.sendFile(path.join(__dirname, '..', '..', 'public', 'manifest.json'));
 });
 
 module.exports = router;

@@ -1086,6 +1086,9 @@ const Game = (() => {
         triggerGoldBurst();
         setTimeout(triggerWinnerConfetti, 500);
         break;
+      case 'aurora': triggerAurora(); break;
+      case 'meteor': triggerMeteor(); break;
+      case 'supernova': triggerSupernova(); break;
       default: triggerWinnerConfetti();
     }
   }
@@ -1128,6 +1131,45 @@ const Game = (() => {
         sparkBurst(cx, cy, palettes[b % palettes.length], 26, 130, 36);
       }, b * 330);
     }
+  }
+
+  function triggerAurora() {
+    const colors = ['#5fffd0', '#7aa8ff', '#c9a1ff', '#e8fff8'];
+    for (let b = 0; b < 5; b++) {
+      setTimeout(() => {
+        sparkBurst(window.innerWidth * (0.16 + b * 0.16), window.innerHeight * 0.22, colors, 16, 80, -50);
+      }, b * 160);
+    }
+  }
+
+  function triggerMeteor() {
+    if (!animOverlay) return;
+    for (let i = 0; i < 14; i++) {
+      setTimeout(() => {
+        if (!animOverlay) return;
+        const bit = document.createElement('div');
+        bit.className = 'anim-el fx-meteor';
+        bit.style.left = (8 + Math.random() * 80) + 'vw';
+        bit.style.top = (-10 - Math.random() * 20) + 'vh';
+        animOverlay.appendChild(bit);
+        const dx = 80 + Math.random() * 140;
+        const dy = window.innerHeight * (0.7 + Math.random() * 0.35);
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          bit.style.transition = 'transform 700ms linear, opacity 700ms ease';
+          bit.style.transform = `translate(${dx.toFixed(0)}px, ${dy.toFixed(0)}px) rotate(28deg)`;
+          bit.style.opacity = '0';
+        }));
+        setTimeout(() => { if (bit.parentNode) bit.parentNode.removeChild(bit); }, 800);
+      }, i * 70);
+    }
+  }
+
+  function triggerSupernova() {
+    const cx = window.innerWidth / 2;
+    const cy = window.innerHeight * 0.4;
+    sparkBurst(cx, cy, ['#fff', '#ffe38a', '#ff4fa0', '#5ee1ff'], 64, 280, 10);
+    setTimeout(() => sparkBurst(cx, cy, ['#b06bff', '#fff', '#ffd23f'], 36, 160, 30), 220);
+    setTimeout(triggerWinnerConfetti, 400);
   }
 
   function triggerGoldBurst() {

@@ -9,13 +9,17 @@
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
   </script>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title><%= typeof title !== 'undefined' ? title : 'Play UNO Online Free — No Download, No Sign-Up' %></title>
   <meta name="description" content="<%= typeof description !== 'undefined' ? description : 'Play UNO online free with friends or strangers in your browser. No download, no sign-up required. Create private rooms, join public games, and play with up to 20 players. Always free.' %>">
   <link rel="canonical" href="<%= typeof canonical !== 'undefined' ? canonical : 'https://playunofree.com/' %>">
   <% if (typeof robots !== 'undefined') { %><meta name="robots" content="<%= robots %>"><% } %>
   <meta name="theme-color" content="#07060e">
   <meta name="color-scheme" content="dark">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="UNO Free">
 
   <!-- Open Graph -->
   <meta property="og:title" content="<%= typeof ogTitle !== 'undefined' ? ogTitle : (typeof title !== 'undefined' ? title : 'Play UNO Free — Up to 20 Players') %>">
@@ -41,7 +45,7 @@
   <link rel="icon" type="image/png" sizes="96x96" href="/images/favicon-96.png">
   <link rel="icon" type="image/png" sizes="48x48" href="/images/favicon-48.png">
   <link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
-  <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon.png">
   <link rel="manifest" href="/manifest.json">
 
   <!-- Fonts (non-blocking: media="print" defers, onload swaps live; display=swap keeps text visible) -->
@@ -51,7 +55,7 @@
   <noscript><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"></noscript>
 
   <!-- Site Styles -->
-  <link rel="stylesheet" href="/css/site.css?v=5">
+  <link rel="stylesheet" href="/css/site.css?v=6">
 
   <!-- Google AdSense: ownership-verification meta tag + loader on content pages so
        ads serve alongside the articles and guides, not only on the game SPA.

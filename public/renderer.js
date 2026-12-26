@@ -425,6 +425,44 @@ const Renderer = (() => {
     ctx.strokeStyle = '#fff'; ctx.lineWidth = r * 0.15; ctx.stroke();
   }
 
+  // Two opposing arrows. The 🔄 character is a color emoji, so the canvas
+  // paints a blue refresh tile and ignores the card's ink color.
+  function drawSwapGlyph(ctx, cx, cy, size, color) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = Math.max(1.25, size * 0.1);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    const y1 = -size * 0.16;
+    const y2 = size * 0.16;
+    const x0 = -size * 0.36;
+    const x1 = size * 0.36;
+    const head = size * 0.18;
+    ctx.beginPath();
+    ctx.moveTo(x0, y1);
+    ctx.lineTo(x1 - head * 0.2, y1);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x1 - head, y1 - head * 0.62);
+    ctx.lineTo(x1 - head, y1 + head * 0.62);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(x1, y2);
+    ctx.lineTo(x0 + head * 0.2, y2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x0, y2);
+    ctx.lineTo(x0 + head, y2 - head * 0.62);
+    ctx.lineTo(x0 + head, y2 + head * 0.62);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
   function drawCardClassic(ctx, card, x, y, w, h, opts = {}) {
     const { selected, faceUp = true, playable = false } = opts;
     const rd = w * 0.12;
@@ -470,29 +508,44 @@ const Renderer = (() => {
     ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fill();
     ctx.restore();
 
-    // Center text
-    const txt = getCardDisplayText(card);
-    const fs = card.type === 'number' ? w * 0.5 : w * 0.38;
-    ctx.fillStyle = ci.text || '#fff';
-    ctx.font = `900 ${fs}px ${font}`;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.shadowColor = isWildCard(card) ? 'rgba(0,0,0,0.5)' : 'rgba(0,0,0,0.25)';
-    ctx.shadowBlur = vs(4);
-    ctx.fillText(txt, x + w / 2, y + h / 2);
-    ctx.shadowBlur = 0;
+    // Center mark. Swap is drawn; a color emoji would ignore the ink color.
+    const ink = ci.text || '#fff';
+    if (card.type === 'swap') {
+      drawSwapGlyph(ctx, x + w / 2, y + h / 2, w * 0.5, ink);
+    } else {
+      const txt = getCardDisplayText(card);
+      const fs = card.type === 'number' ? w * 0.5 : w * 0.38;
+      ctx.fillStyle = ink;
+      ctx.font = `900 ${fs}px ${font}`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.shadowColor = isWildCard(card) ? 'rgba(0,0,0,0.5)' : 'rgba(0,0,0,0.25)';
+      ctx.shadowBlur = vs(4);
+      ctx.fillText(txt, x + w / 2, y + h / 2);
+      ctx.shadowBlur = 0;
+    }
 
     // Corners
     const cs = w * 0.24;
-    ctx.font = `800 ${cs}px ${font}`;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-    ctx.fillStyle = ci.text || '#fff';
-    ctx.fillText(txt, x + w * 0.22, y + h * 0.06);
-    ctx.save();
-    ctx.translate(x + w * 0.78, y + h * 0.94);
-    ctx.rotate(Math.PI);
-    ctx.textBaseline = 'top';
-    ctx.fillText(txt, 0, 0);
-    ctx.restore();
+    if (card.type === 'swap') {
+      drawSwapGlyph(ctx, x + w * 0.22, y + h * 0.06 + cs * 0.45, cs, ink);
+      ctx.save();
+      ctx.translate(x + w * 0.78, y + h * 0.94);
+      ctx.rotate(Math.PI);
+      drawSwapGlyph(ctx, 0, cs * 0.45, cs, ink);
+      ctx.restore();
+    } else {
+      const txt = getCardDisplayText(card);
+      ctx.font = `800 ${cs}px ${font}`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      ctx.fillStyle = ink;
+      ctx.fillText(txt, x + w * 0.22, y + h * 0.06);
+      ctx.save();
+      ctx.translate(x + w * 0.78, y + h * 0.94);
+      ctx.rotate(Math.PI);
+      ctx.textBaseline = 'top';
+      ctx.fillText(txt, 0, 0);
+      ctx.restore();
+    }
 
     // Border
     rr(ctx, x, y, w, h, rd);
@@ -616,26 +669,43 @@ const Renderer = (() => {
     _foilSheen(ctx, x, y, w, h, foilPhase, accent);
     ctx.restore();
 
-    // Center symbol — the light source of the card
-    const txt = getCardDisplayText(card);
-    const fs = card.type === 'number' ? w * 0.52 : w * 0.4;
-    ctx.fillStyle = wild ? '#fff' : ci.light;
-    ctx.font = `700 ${fs}px ${displayFont}`;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(txt, x + w / 2, y + h / 2);
+    // Center symbol. Swap is stroked in the card ink; the 🔄 emoji draws
+    // its own blue tile and cannot be recolored.
+    const mark = wild ? '#fff' : ci.light;
+    if (card.type === 'swap') {
+      drawSwapGlyph(ctx, x + w / 2, y + h / 2, w * 0.52, mark);
+    } else {
+      const txt = getCardDisplayText(card);
+      const fs = card.type === 'number' ? w * 0.52 : w * 0.4;
+      ctx.fillStyle = mark;
+      ctx.font = `700 ${fs}px ${displayFont}`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(txt, x + w / 2, y + h / 2);
+    }
 
     // Corner pips
     const cs = w * 0.2;
-    ctx.font = `700 ${cs}px ${displayFont}`;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-    ctx.fillStyle = wild ? 'rgba(232,235,243,0.85)' : hexA(ci.fill, 0.85);
-    ctx.fillText(txt, x + w * 0.2, y + h * 0.06);
-    ctx.save();
-    ctx.translate(x + w * 0.8, y + h * 0.94);
-    ctx.rotate(Math.PI);
-    ctx.textBaseline = 'top';
-    ctx.fillText(txt, 0, 0);
-    ctx.restore();
+    const pip = wild ? 'rgba(232,235,243,0.85)' : hexA(ci.fill, 0.85);
+    if (card.type === 'swap') {
+      drawSwapGlyph(ctx, x + w * 0.2, y + h * 0.06 + cs * 0.45, cs, pip);
+      ctx.save();
+      ctx.translate(x + w * 0.8, y + h * 0.94);
+      ctx.rotate(Math.PI);
+      drawSwapGlyph(ctx, 0, cs * 0.45, cs, pip);
+      ctx.restore();
+    } else {
+      const txt = getCardDisplayText(card);
+      ctx.font = `700 ${cs}px ${displayFont}`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      ctx.fillStyle = pip;
+      ctx.fillText(txt, x + w * 0.2, y + h * 0.06);
+      ctx.save();
+      ctx.translate(x + w * 0.8, y + h * 0.94);
+      ctx.rotate(Math.PI);
+      ctx.textBaseline = 'top';
+      ctx.fillText(txt, 0, 0);
+      ctx.restore();
+    }
 
     // Thin emissive border — wild gets the prism, colors get their own light
     if (wild) {

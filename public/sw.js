@@ -7,24 +7,25 @@
 // Bump CACHE_VERSION together with the ?v= asset versions in index.html.
 // ──────────────────────────────────────────────────────────────────────────────
 
-const CACHE_VERSION = 'uno-v95';
+const CACHE_VERSION = 'uno-v104';
 
 const CORE_ASSETS = [
   '/play',
-  '/style.css?v=62',
+  '/style.css?v=68',
   '/css/arcade-lobby.css?v=4',
-  '/main.js?v=73',
-  '/game.js?v=49',
-  '/renderer.js?v=62',
+  '/main.js?v=79',
+  '/game.js?v=50',
+  '/renderer.js?v=63',
   '/sounds.js?v=1',
   '/voice.js?v=2',
-  '/shared/game-modes.js?v=4',
-  '/shared/cosmetics.js?v=4',
-  '/assets/cards.js?v=36',
+  '/shared/game-modes.js?v=5',
+  '/shared/cosmetics.js?v=6',
+  '/assets/cards.js?v=37',
   '/manifest.json',
   '/images/favicon.svg?v=30',
   '/images/icon-192.png',
   '/images/icon-512.png',
+  '/images/apple-touch-icon.png',
 ];
 
 self.addEventListener('install', (event) => {

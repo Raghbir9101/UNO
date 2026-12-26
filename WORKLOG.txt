@@ -1,6 +1,68 @@
 WORK LOG — UNO Project
 =======================
 
+2026-12-27 — UNO Grace Time can be 0
+------------------------------------
+- Hosts can set UNO Grace Time to 0ms. At 0, anyone can catch a missed UNO
+  immediately. The old floor was 100ms.
+- A 0ms setting is kept as 0 during a catch. It is no longer treated as
+  missing and replaced with the 500ms default.
+
+2026-12-27 — iPhone fullscreen PWA
+----------------------------------
+- Finished the installable app setup so the game can open without Safari’s
+  address bar. Home Screen launch uses standalone display, Apple web-app
+  metas, and safe-area padding for the notch and home indicator.
+- iPhone players get a Play fullscreen banner and Share → Add to Home Screen
+  steps. After install, opening UNO Free from the Home Screen fills the phone.
+- Android/Chrome can install from the same banner. The lobby menu also has
+  Install app.
+
+2026-12-18 — Swap mark is no longer an emoji anywhere in play
+------------------------------------------------
+- The 🔄 character was only a stand-in for the swap suit. It is gone from the
+  card data, the "swap hands with" dialog, the house-rule row, and the toasts.
+- Those places use the same two-arrow icon as the card.
+
+2026-12-18 — Swap card mark drawn, not an emoji
+------------------------------------------------
+- The Wild Swap Hands face was the 🔄 character. The canvas drew it as a blue
+  refresh tile, so the card looked like a button and matched the turn arrow.
+- The center and both corners are now two opposing arrows in the card's ink.
+
+2026-12-18 — Drawn icons instead of emoji chrome
+-------------------------------------------------
+- Replaced emoji on the store, rewards, friends, menu, lobby, and table
+  buttons with a shared set of drawn SVG icons (bag, coin, avatars, victory
+  art, tabs, sound, chat).
+- Shop avatars and victory effects now show illustrated badges. Card backs
+  use a diamond mark. Prices use a coin icon.
+- Chat emoji and the reaction picker stay emoji, because those are the
+  messages players send. Equipped seat pictures still use the avatar emoji.
+
+2026-12-18 — Store shelf redesign
+--------------------------------
+- Rebuilt the cosmetics shelf as product cards: rarity frame, lit stage,
+  a real preview (fanned cards, felt table, card back, portrait, effect),
+  and a gold buy button. The store panel is wider so categories are not cut off.
+- Added Prism Glass cards, a Black & Gold table, a Black Diamond card back,
+  and three victory effects that play at the table: Aurora, Meteor, Supernova.
+- Guests can open the shelf and look. Buying still asks them to sign in.
+
+2026-12-18 — Store, friends, weekly prize, global chat
+-------------------------------------------------------
+- Added 20 more cosmetics (card themes, tables, card backs, avatars) so coins
+  have more to spend on. Still visual only.
+- Friends: signed-in players can search by name, send and accept or decline
+  requests, and remove a friend. The Friends panel ranks you against friends.
+- The public leaderboard has a Friends section for anyone signed in on this
+  browser.
+- Weekly leaderboard top 3 use a display font and a glow, and are marked
+  20,000 coins. That prize is paid once when the week closes, not while they
+  are still on top.
+- Global chat is a site-wide text channel, separate from a table's room chat.
+  Same length limit, rate limit, and profanity mask. History resets on restart.
+
 2026-12-17 — Post-game player note
 ----------------------------------
 - After each finished game, the match-stats screen now asks how the game felt,

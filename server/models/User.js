@@ -61,7 +61,17 @@ const userSchema = new mongoose.Schema({
   },
   resetTokenExpires: {
     type: Date
-  }
+  },
+  // Accepted friends, plus requests waiting on each side. Ids are User _ids.
+  friends: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+  requestsIn: [{
+    from: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    at: { type: Date, default: Date.now },
+  }],
+  requestsOut: [{
+    to: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    at: { type: Date, default: Date.now },
+  }],
 }, {
   timestamps: true
 });
