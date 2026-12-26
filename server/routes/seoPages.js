@@ -219,15 +219,24 @@ router.get('/rules/stacking', (req, res) => {
     title: 'Can You Stack +2 and +4 in UNO? Stacking Rules Explained',
     description: 'Can you stack a +2 on a +2 or a +4 on a +2? Not in the official rules, but almost every table does. How each stacking house rule works, and play with stacking free online.',
     canonical: `${base}/rules/stacking`,
-    jsonLd: {
+    jsonLd: [{
       "@context": "https://schema.org", "@type": "Article",
       "headline": "UNO Stacking Rules — The Complete Guide",
       "description": "Official UNO stacking rules vs the popular house rule: +2 stacking, +4 stacking, mixed stacking, Skip Dodge, and Reverse Bounce explained.",
       "author": { "@type": "Organization", "name": SITE_NAME },
       "publisher": { "@type": "Organization", "name": SITE_NAME },
       "datePublished": "2026-07-18",
+      "dateModified": "2026-12-21",
       "mainEntityOfPage": `${base}/rules/stacking`
-    },
+    }, {
+      "@context": "https://schema.org", "@type": "FAQPage",
+      "mainEntity": [
+        { "@type": "Question", "name": "Can you stack +2 on +2 in UNO?", "acceptedAnswer": { "@type": "Answer", "text": "Not in the official rules. Officially you draw the 2 cards and lose your turn. Stacking +2 on +2 is a popular house rule, and you can switch it on in a Custom room on PlayUnoFree." } },
+        { "@type": "Question", "name": "Can you stack a +4 on a +2 in UNO?", "acceptedAnswer": { "@type": "Answer", "text": "Only if your table plays with mixed stacking, which is a house rule. The official rules allow no stacking at all. Our Mixed Stacking toggle lets every draw card answer every other draw card." } },
+        { "@type": "Question", "name": "How do you stop a stack in UNO?", "acceptedAnswer": { "@type": "Answer", "text": "If you cannot stack, you draw the whole pile and lose your turn. With Skip Dodge on, a matching-color Skip passes the pile on; with Reverse Bounce, a matching-color Reverse sends it back." } },
+        { "@type": "Question", "name": "Is stacking allowed in UNO No Mercy?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Stacking of every kind is always on in No Mercy, and collecting 25 cards eliminates you." } }
+      ]
+    }],
   });
 });
 
@@ -414,11 +423,12 @@ const BLOG_POSTS = [
   },
   {
     slug: 'how-to-win-at-uno',
-    title: 'How to Win at UNO: 12 Strategies That Work',
-    description: 'UNO is not only luck. Twelve tactics strong players use: hand management, when to hold Wilds, counting colors, the UNO call, and reading the table. Practise free online.',
+    title: 'How to Win at UNO Every Time: 12 Strategies That Work',
+    description: 'Can you win UNO every time? Not quite, but these 12 tactics tilt the odds: hand management, when to hold Wilds, counting colors, the UNO call, and reading the table.',
     category: 'Strategy',
     readTime: '9 min read',
     date: '2026-07-22',
+    updated: '2026-12-20',
     excerpt: 'UNO looks like luck, but the same players keep winning. Here are twelve concrete tactics — from wild-card timing to counting colors — that turn a coin-flip into an edge.',
   },
   {
@@ -459,11 +469,12 @@ const BLOG_POSTS = [
   },
   {
     slug: 'uno-two-player-rules-and-strategy',
-    title: 'How to Play UNO With 2 Players: Rules and Strategy',
-    description: 'Playing UNO with two people? Reverse acts like a Skip, Draw cards send your turn back to you, and the endgame is all counting. Rules, tricks and a free place to play 1v1.',
+    title: 'UNO 2 Player Rules: How to Play With Two People',
+    description: 'Yes, you can play UNO with 2 people. Deal 7 cards each, Reverse works like a Skip, and after a +2 or +4 you go again. Full two-player rules, strategy and free 1v1.',
     category: 'Rules',
     readTime: '7 min read',
     date: '2026-08-03',
+    updated: '2026-12-22',
     excerpt: 'Two-player UNO is a duel, not a party. Reverse becomes Skip, bluffing disappears, and card counting gets brutally precise. Here is how to win one on one.',
   },
   {
@@ -477,11 +488,12 @@ const BLOG_POSTS = [
   },
   {
     slug: 'when-to-play-wild-cards',
-    title: 'When to Play Your Wild and +4 Cards (Timing Guide)',
-    description: 'Your Wild and Wild Draw Four cards are your most powerful tools — and most players waste them. A timing guide to holding, bluffing, and unleashing wilds to win.',
+    title: 'When to Play Wild and +4 Cards in UNO (Can You End on One?)',
+    description: 'When to hold or play your UNO Wild and +4, how bluffing and challenges work, and whether you can end the game on a Wild Draw Four.',
     category: 'Strategy',
     readTime: '7 min read',
     date: '2026-08-07',
+    updated: '2026-12-23',
     excerpt: 'A Wild Draw Four can swing a whole game — or be dead weight you played three turns too early. Here is a clear framework for when to hold and when to strike.',
   },
   {
@@ -500,6 +512,7 @@ const BLOG_POSTS = [
     category: 'Rules',
     readTime: '8 min read',
     date: '2026-08-31',
+    updated: '2026-12-16',
     excerpt: 'The UNO deck has exactly 108 cards, and knowing what each one does — and how many exist — is the quiet foundation of every good decision you make at the table.',
   },
   {
@@ -577,7 +590,7 @@ router.get('/blog/:slug', (req, res, next) => {
           "logo": { "@type": "ImageObject", "url": `${base}/images/icon-512.png` },
         },
         "datePublished": post.date,
-        "dateModified": post.date,
+        "dateModified": post.updated || post.date,
         "mainEntityOfPage": url,
         "articleSection": post.category,
       },
@@ -724,7 +737,7 @@ router.get('/sitemap.xml', (req, res) => {
     { url: '/rules', changefreq: 'monthly', priority: '0.8' },
     { url: '/how-to-play', changefreq: 'monthly', priority: '0.8' },
     { url: '/uno-no-mercy', changefreq: 'monthly', priority: '0.8' },
-    { url: '/rules/stacking', changefreq: 'monthly', priority: '0.7' },
+    { url: '/rules/stacking', changefreq: 'monthly', priority: '0.7', lastmod: '2026-12-21' },
     { url: '/house-rules', changefreq: 'monthly', priority: '0.7' },
     { url: '/game-modes', changefreq: 'monthly', priority: '0.7' },
     { url: '/uno-score-calculator', changefreq: 'monthly', priority: '0.7' },
@@ -733,7 +746,7 @@ router.get('/sitemap.xml', (req, res) => {
     { url: '/multiplayer', changefreq: 'monthly', priority: '0.7' },
     { url: '/whats-new', changefreq: 'weekly', priority: '0.6', lastmod: '2026-10-28' },
     { url: '/blog', changefreq: 'weekly', priority: '0.7' },
-    ...BLOG_POSTS.map(p => ({ url: `/blog/${p.slug}`, changefreq: 'monthly', priority: '0.6', lastmod: p.date })),
+    ...BLOG_POSTS.map(p => ({ url: `/blog/${p.slug}`, changefreq: 'monthly', priority: '0.6', lastmod: p.updated || p.date })),
     { url: '/about', changefreq: 'yearly', priority: '0.5' },
     { url: '/contact', changefreq: 'yearly', priority: '0.4' },
     { url: '/privacy-policy', changefreq: 'yearly', priority: '0.3' },
