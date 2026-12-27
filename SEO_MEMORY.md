@@ -114,3 +114,9 @@ Pages: /multiplayer 59 impr pos 43; /blog/uno-rules-for-beginners 23 impr pos 40
 - Markifact still "Insufficient credits" (3rd day running). Not a data point. Last real data: 2026-12-23 run (data to 12-21).
 - Live health check: 37 sitemap URLs all 200, self-canonical, meta description, valid JSON-LD, no noindex, no duplicate titles; robots.txt fine.
 - No page changes (nothing due). Re-check dates still apply (~01-06, ~01-10, ~01-19); all need GSC credits.
+
+## Run 2026-12-27 (no GSC data)
+- Markifact still "Insufficient credits" (4th day running). Not a data point. Last real data: 2026-12-23 run (data to 12-21).
+- Release dc98022 (store, friends, weekly prizes, UNO grace can be 0ms) is live (sw uno-v104). Health check: 37 sitemap URLs all 200, self-canonical, meta description, no noindex, no duplicate titles, JSON-LD parses; robots.txt fine.
+- Fixed the homepage FAQ (visible + FAQPage schema) that still said UNO grace time starts at 100ms; it is now 0 to 1 second (server/routes/seoPages.js).
+- Re-check dates still apply (~01-06, ~01-10, ~01-19); all need GSC credits.
