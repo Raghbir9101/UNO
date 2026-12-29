@@ -125,3 +125,8 @@ Pages: /multiplayer 59 impr pos 43; /blog/uno-rules-for-beginners 23 impr pos 40
 - Markifact still "Insufficient credits" (5th day running). Not a data point. Last real data: 2026-12-23 run (data to 12-21).
 - Live health check: 37 sitemap URLs all 200, self-canonical, meta description, no noindex, no duplicate titles, JSON-LD parses; robots.txt fine. No stale "100ms" grace claims left in views/routes.
 - No page changes (nothing due). Re-check dates still apply (~01-06, ~01-10, ~01-19); all need GSC credits.
+
+## Run 2026-12-29 (no GSC data)
+- Markifact still "Insufficient credits" (6th day running). Not a data point. Last real data: 2026-12-23 run (data to 12-21).
+- Live health check: 37 sitemap URLs all 200, self-canonical, no noindex, no duplicate titles, JSON-LD parses; robots.txt fine. All have meta descriptions (/play's tag wraps onto two lines, so single-line regex checks miss it).
+- No page changes (nothing due). Re-check dates still apply (~01-06, ~01-10, ~01-19); all need GSC credits.
