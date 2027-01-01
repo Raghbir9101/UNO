@@ -140,3 +140,10 @@ Pages: /multiplayer 59 impr pos 43; /blog/uno-rules-for-beginners 23 impr pos 40
 - Markifact still "Insufficient credits" (8th day running). Not a data point. Last real data: 2026-12-23 run (data to 12-21).
 - Live health check: 37 sitemap URLs all 200, self-canonical, meta description, no noindex, no duplicate titles, JSON-LD parses; robots.txt fine.
 - No page changes (nothing due). Re-check dates still apply (~01-06, ~01-10, ~01-19); all need GSC credits.
+
+## Run 2027-01-01 (no GSC data)
+- Markifact still "Insufficient credits" (9th day running). Not a data point. Last real data: 2026-12-23 run (data to 12-21).
+- Live health check: 37 sitemap URLs all 200, self-canonical, meta description, no noindex, no duplicate titles, JSON-LD parses; robots.txt fine. No stale year text (2026 mentions are publish/changelog dates).
+- Fixed sitemap lastmod for /whats-new (10-28 -> 12-11, matches the page's "Last updated").
+- Possible content update: /whats-new does not mention the dc98022 release (store, friends, weekly prizes).
+- Re-check dates still apply (~01-06, ~01-10, ~01-19); all need GSC credits.

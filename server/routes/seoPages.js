@@ -744,7 +744,7 @@ router.get('/sitemap.xml', (req, res) => {
     { url: '/faq', changefreq: 'monthly', priority: '0.7' },
     { url: '/20-player-uno', changefreq: 'monthly', priority: '0.7' },
     { url: '/multiplayer', changefreq: 'monthly', priority: '0.7' },
-    { url: '/whats-new', changefreq: 'weekly', priority: '0.6', lastmod: '2026-10-28' },
+    { url: '/whats-new', changefreq: 'weekly', priority: '0.6', lastmod: '2026-12-11' },
     { url: '/blog', changefreq: 'weekly', priority: '0.7' },
     ...BLOG_POSTS.map(p => ({ url: `/blog/${p.slug}`, changefreq: 'monthly', priority: '0.6', lastmod: p.updated || p.date })),
     { url: '/about', changefreq: 'yearly', priority: '0.5' },
