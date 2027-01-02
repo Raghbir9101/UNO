@@ -346,7 +346,7 @@ router.get('/whats-new', (req, res) => {
   const base = res.locals.baseUrl || process.env.BASE_URL || 'https://playunofree.com';
   renderPage(res, 'whats-new', {
     title: "What's New in Play UNO Free — Changelog",
-    description: 'Recent updates to Play UNO Free: voice chat, 20-player rooms, house rules, cosmetics, and the strategy guides we publish alongside the game.',
+    description: 'Recent updates to Play UNO Free: friends, global chat, weekly prizes, fullscreen play on phones, voice chat, 20-player rooms and new strategy guides.',
     canonical: `${base}/whats-new`,
     jsonLd: {
       "@context": "https://schema.org", "@type": "Article",
@@ -355,7 +355,7 @@ router.get('/whats-new', (req, res) => {
       "author": { "@type": "Organization", "name": SITE_NAME },
       "publisher": { "@type": "Organization", "name": SITE_NAME },
       "datePublished": "2026-08-09",
-      "dateModified": "2026-10-28",
+      "dateModified": "2026-12-27",
       "mainEntityOfPage": `${base}/whats-new`
     },
   });
@@ -744,7 +744,7 @@ router.get('/sitemap.xml', (req, res) => {
     { url: '/faq', changefreq: 'monthly', priority: '0.7' },
     { url: '/20-player-uno', changefreq: 'monthly', priority: '0.7' },
     { url: '/multiplayer', changefreq: 'monthly', priority: '0.7' },
-    { url: '/whats-new', changefreq: 'weekly', priority: '0.6', lastmod: '2026-12-11' },
+    { url: '/whats-new', changefreq: 'weekly', priority: '0.6', lastmod: '2026-12-27' },
     { url: '/blog', changefreq: 'weekly', priority: '0.7' },
     ...BLOG_POSTS.map(p => ({ url: `/blog/${p.slug}`, changefreq: 'monthly', priority: '0.6', lastmod: p.updated || p.date })),
     { url: '/about', changefreq: 'yearly', priority: '0.5' },

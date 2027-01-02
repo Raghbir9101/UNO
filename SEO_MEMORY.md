@@ -147,3 +147,10 @@ Pages: /multiplayer 59 impr pos 43; /blog/uno-rules-for-beginners 23 impr pos 40
 - Fixed sitemap lastmod for /whats-new (10-28 -> 12-11, matches the page's "Last updated").
 - Possible content update: /whats-new does not mention the dc98022 release (store, friends, weekly prizes).
 - Re-check dates still apply (~01-06, ~01-10, ~01-19); all need GSC credits.
+
+## Run 2027-01-02 (no GSC data)
+- Markifact still "Insufficient credits" (10th day running). Not a data point. Last real data: 2026-12-23 run (data to 12-21).
+- Live health check: 37 sitemap URLs all 200, self-canonical, meta description, no noindex, no duplicate titles, JSON-LD parses; robots.txt fine.
+- Added a 27 December 2026 entry to /whats-new (friends, global chat, weekly prize, new cosmetics, Home Screen fullscreen, 0 grace); updated its description, dateModified and sitemap lastmod.
+- OWNER: payments are off on the live server (/api/progress/meta). If Razorpay is enabled, "coins are never bought" becomes false in /about, /whats-new and the homepage FAQ (seoPages.js) and must be edited first.
+- Re-check dates still apply (~01-06, ~01-10, ~01-19); all need GSC credits.
